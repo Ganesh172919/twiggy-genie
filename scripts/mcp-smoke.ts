@@ -4,6 +4,7 @@
  *   npm run mcp:smoke -- --base-url https://your-app.vercel.app
  *   npm run mcp:smoke -- --base-url http://localhost:3000 --legacy     (2025-era initialize handshake)
  */
+import './load-env';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 
 function arg(name: string, fallback?: string): string | undefined {

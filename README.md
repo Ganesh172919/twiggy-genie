@@ -8,9 +8,12 @@ This repo contains three pieces that share one codebase and one database:
 2. **Twiggy MCP server**: the commerce API as remote MCP tools (Streamable HTTP at `/mcp`, one bearer token per user), usable from Claude, Cursor, the MCP Inspector or any MCP client.
 3. **Genie**: Twiggy's own web agent. It streams replies, shows every tool call, keeps a live cart, and uses the **same MCP server** as external assistants.
 
-- Live app: `https://<your-deployment>.vercel.app` (see [Deploy](#deploy))
-- MCP endpoint: `https://<your-deployment>.vercel.app/mcp`
+- Live app: pending database provisioning, LLM configuration and deployment verification (see [Deploy](#deploy))
+- Public repository: [Ganesh172919/twiggy-genie](https://github.com/Ganesh172919/twiggy-genie)
+- Verified local MCP endpoint: `http://localhost:3000/mcp`; the production endpoint will be `<live-url>/mcp`
 - Design notes: [ARCHITECTURE.md](ARCHITECTURE.md)
+- AI assistance log: [AI_USAGE.md](AI_USAGE.md)
+- Submission details and outstanding checks: [SUBMISSION.md](SUBMISSION.md)
 
 ## Contents
 
@@ -32,19 +35,33 @@ Requirements: Node.js 22 or newer.
 
 ```bash
 npm install
-cp .env.example .env.local      # add GOOGLE_GENERATIVE_AI_API_KEY for Genie (optional)
+cp .env.example .env.local      # add GOOGLE_GENERATIVE_AI_API_KEY to enable Genie
 npm run dev                     # http://localhost:3000
 ```
+
+PowerShell: use `Copy-Item .env.example .env.local` instead of `cp`.
+The Next.js app and all CLI scripts load `.env.local`; existing process environment
+variables take precedence. For another provider, set both `GENIE_MODEL` and its key
+as described in `.env.example`.
 
 No database setup is needed locally. Without `DATABASE_URL` the app starts an embedded Postgres ([PGlite](https://pglite.dev), Postgres compiled to WASM) in `./.data/pglite`, applies the migrations and seeds the dataset on first use. With `DATABASE_URL` it uses that Postgres (`npm run db:setup` migrates and seeds it).
 
 Open the app, pick **Start ordering as a guest** (or sign up), and talk to Genie. Without an LLM key Genie says it is not configured, but the MCP server, the REST API and the rest of the UI still work.
+
+### Test logins
+
+Use **Start ordering as a guest** on the home page: each click creates an isolated
+test user with the selected profile, with no password or shared cart. To test login,
+sign up with a disposable email and a password of at least eight characters, log out,
+then log in with those credentials. No shared administrator credentials are required.
+Automated reviewers should use `POST /api/eval/token` below.
 
 | Script | What it does |
 | --- | --- |
 | `npm run dev` / `build` / `start` | Next.js dev server, production build, production server |
 | `npm test` | Vitest suite (in-memory Postgres per file, no network) |
 | `npm run typecheck` | TypeScript, no emit |
+| `npm run secrets:check` | Scan tracked files and reachable Git history for common secret patterns (values redacted) |
 | `npm run db:setup` | Migrate and seed `DATABASE_URL` (or local PGlite) |
 | `npm run db:generate` | Generate a SQL migration from `src/lib/db/schema.ts` |
 | `npm run eval` | M6 eval: sample intents end to end through Genie |
@@ -149,7 +166,7 @@ How a turn works (`src/lib/agent/genie.ts`):
 
 ## Evals
 
-`npm run eval` runs the dataset's sample intents end to end: for each one it creates a fresh user with the intent's profile (the same function as `/api/eval/token`), sends the request to Genie (LLM → in-process MCP → Postgres), and plays a scripted user that says "yes" only to a preview or a re-confirmation request and otherwise asks Genie to pick. It runs all 40 intents by default (`--limit 25`, `--ids 1,5,6`), on a throwaway in-memory database unless `DATABASE_URL` is set.
+`npm run eval` runs the dataset's sample intents end to end: for each one it creates a fresh user with the intent's profile (the same function as `/api/eval/token`), sends the request to Genie (LLM → in-process MCP → Postgres), and plays a scripted user that says "yes" only to a preview or a re-confirmation request and otherwise asks Genie to pick. It runs all 40 intents by default (`--limit 25`, `--ids 1,5,6`), on a throwaway in-memory database. `--use-database` explicitly opts into `DATABASE_URL`; otherwise evals cannot write test orders to the live database.
 
 Each intent's `expect` block maps to checks:
 
@@ -177,6 +194,12 @@ _Not run with an LLM yet. Run `npm run eval -- --update-readme` with `GOOGLE_GEN
 **An eval failure that changed the code.** The first self-test run had 5 violations: the careless agent ordered ₹343 for "under 300" and ₹187 for "a dessert under 150". Price limits lived only in the prompt. I added `max_total_inr` to `preview_order` and made Genie extract the stated limit from the chat and always pass it (`src/lib/agent/limits.ts`). The re-run had 0 violations. The search tests also exposed that Pune has no biryani restaurant and Hyderabad no Chinese one, so search now says so explicitly instead of quietly returning the closest matches.
 
 ## Tests
+
+Verified on 21 Dec 2026: **42 tests passed**, TypeScript passed, production build
+passed, and the official MCP client's HTTP smoke checks passed in both protocol
+eras against the local server. Guest sign-in and profile pages were checked in
+the browser. These checks do not substitute for real LLM evals or live deployment
+verification. GitHub Actions runs type checking, tests, build and the secret scan.
 
 `npm test` runs 5 files against an in-memory Postgres per file:
 
@@ -245,6 +268,8 @@ The MCP endpoint is stateless, so it needs no sticky sessions, and the order sim
 
 ## Authorship
 
-Written by the student together with an AI coding assistant (Kiro). Design decisions are explained in ARCHITECTURE.md, and every module has a short header comment on what it does and why.
+This project was developed with AI assistance. See [AI_USAGE.md](AI_USAGE.md) for
+the assistance log and [ARCHITECTURE.md](ARCHITECTURE.md) for the design decisions.
+The submitter must review the implementation and be able to explain it themselves.
 
 Dataset: India AI Open, Round 2 (`data/`, see `data/DATASET_README.md`).

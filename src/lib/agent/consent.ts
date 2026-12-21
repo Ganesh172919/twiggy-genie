@@ -4,7 +4,9 @@
  */
 
 const AFFIRMATIVE =
-  /\b(yes|yeah|yea|yep|yup|ya|yah|yess+|sure|ok|okay|okey|okk+|k|kk|confirm|confirmed|go ahead|go for it|place it|place the order|place my order|place order|order it|book it|do it|proceed|sounds good|looks good|perfect|absolutely|definitely|of course|please do|haan|haa|han|haanji|haan ji|ha ji|ji haan|ji|theek hai|thik hai|theek h|thik h|chalega|chalo|kar do|kardo|kar dijiye|karo|ho jaye|bilkul|pakka|done)\b/i;
+  /\b(yes|yeah|yea|yep|yup|ya|yah|yess+|sure|ok|okay|okey|okk+|k|kk|confirm|confirmed|go ahead|go for it|place it|place the order|place my order|place order|order it|book it|do it|proceed|sounds good|looks good|perfect|absolutely|definitely|of course|please do|haan|haa|han|haanji|haan ji|ha ji|ji haan|ji|theek hai|thik hai|theek h|thik h|chalega|chalo|kar do|kardo|kar dijiye|karo|ho jaye|bilkul|pakka|done)\b/gi;
+
+const HINDI_AFFIRMATIVE = /हाँ|हां|जी|ठीक है|कर दो|कर दीजिए|बिल्कुल|पक्का/g;
 
 /** Refusals, hesitation and anything that changes the order mean "not a confirmation". */
 const NOT_A_CONFIRMATION =
@@ -25,5 +27,17 @@ export function isExplicitConfirmation(text: string | undefined | null): boolean
   const t = normalizeUtterance(text);
   if (!t || t.length > 120 || t.includes('?')) return false;
   if (NOT_A_CONFIRMATION.test(t)) return false;
-  return AFFIRMATIVE.test(t);
+  if (/नहीं|नही|मत|रुको|बदल|हटाओ|अगर|लेकिन/.test(t)) return false;
+
+  // Recognise the whole utterance. Merely mentioning "yes" ("I never said yes",
+  // "say yes to continue", "yes if it arrives tomorrow") is not consent.
+  const withoutAmount = t.replace(/(?:₹|\brs\b|\binr\b)\s*\d[\d\s]*/g, ' ');
+  const remainder = withoutAmount
+    .replace(AFFIRMATIVE, ' ')
+    .replace(HINDI_AFFIRMATIVE, ' ');
+  const matched = remainder !== withoutAmount;
+  const unexplained = remainder
+    .replace(/\b(i|please|the|amount|total|this|order)\b/g, ' ')
+    .replace(/[।\s]/g, '');
+  return matched && unexplained.length === 0;
 }

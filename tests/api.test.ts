@@ -80,6 +80,10 @@ describe('auth and profile', () => {
       jsonRequest('/api/cart/items', { dish_id: 'D0001' }, { headers: { cookie, origin: 'https://evil.example' } }),
     );
     expect(evil.status).toBe(403);
+    const chatRequest = await chat(
+      jsonRequest('/api/chat', { messages: [] }, { headers: { cookie, origin: 'https://evil.example' } }),
+    );
+    expect(chatRequest.status).toBe(403);
     const same = await addItem(jsonRequest('/api/cart/items', { dish_id: 'D0001' }, { headers: { cookie, origin: BASE } }));
     expect(same.status).toBe(200);
   });

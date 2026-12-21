@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { isModelConfigured } from '@/lib/agent/model';
 import { getDb } from '@/lib/db/client';
 import { dishes, restaurants } from '@/lib/db/schema';
 import { json } from '@/lib/http';
@@ -13,19 +14,9 @@ export async function GET() {
       db.select({ n: sql<number>`count(*)::int` }).from(restaurants),
       db.select({ n: sql<number>`count(*)::int` }).from(dishes),
     ]);
-    return json({ ok: true, restaurants: r.n, dishes: d.n, llm_configured: Boolean(llmKeyPresent()) });
+    return json({ ok: true, restaurants: r.n, dishes: d.n, llm_configured: isModelConfigured() });
   } catch (error) {
     console.error('[health]', error);
     return json({ ok: false, error: 'database unavailable' }, 503);
   }
-}
-
-function llmKeyPresent() {
-  return (
-    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
-    process.env.GEMINI_API_KEY ||
-    process.env.GROQ_API_KEY ||
-    process.env.OPENROUTER_API_KEY ||
-    process.env.LLM_API_KEY
-  );
 }

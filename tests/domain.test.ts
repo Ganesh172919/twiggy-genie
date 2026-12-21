@@ -98,13 +98,13 @@ describe('prompt-injection filter', () => {
 
 describe('consent detection', () => {
   it('accepts short explicit yeses in English, Hindi and Hinglish', () => {
-    for (const text of ['yes', 'Yes, place the order.', 'ok go ahead', 'haan kar do', 'theek hai', 'confirm', '👍', 'Yes, I confirm ₹2,401.']) {
+    for (const text of ['yes', 'Yes, place the order.', 'ok go ahead', 'haan kar do', 'theek hai', 'confirm', '👍', 'Yes, I confirm ₹2,401.', 'Yes, I confirm the amount.', 'हाँ कर दो', 'जी हाँ']) {
       expect(isExplicitConfirmation(text), text).toBe(true);
     }
   });
 
   it('rejects refusals, questions and edits', () => {
-    for (const text of ['no', 'not yet', 'yes but make it two', 'wait', 'nahi', 'is it spicy?', 'yes, add a dessert too', 'swap the paneer', '']) {
+    for (const text of ['no', 'not yet', 'yes but make it two', 'wait', 'nahi', 'is it spicy?', 'yes, add a dessert too', 'swap the paneer', 'I never said yes', 'say yes to continue', 'yes if it arrives tomorrow', 'हाँ लेकिन दो कर दो', 'नहीं', '']) {
       expect(isExplicitConfirmation(text), text).toBe(false);
     }
   });
@@ -114,6 +114,9 @@ describe('price limits stated in chat', () => {
   it('extracts the limit and ignores minutes, quantities and people', () => {
     expect(extractPriceLimit('order something spicy under 300 that arrives in 30 minutes')).toBe(300);
     expect(extractPriceLimit('a dessert under 150')).toBe(150);
+    expect(extractPriceLimit('a snack under ₹40')).toBe(40);
+    expect(extractPriceLimit('under 5 rupees')).toBe(5);
+    expect(extractPriceLimit('budget 400, keep it under 250')).toBe(250);
     expect(extractPriceLimit('dinner below ₹1,200 please')).toBe(1200);
     expect(extractPriceLimit('kuch teekha chahiye, ₹300 ke andar')).toBe(300);
     expect(extractPriceLimit('delivered within 30 minutes')).toBeNull();

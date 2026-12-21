@@ -10,7 +10,7 @@ import { z } from 'zod';
 import { startGenieTurn } from '@/lib/agent/genie';
 import { ModelConfigError } from '@/lib/agent/model';
 import { getDb } from '@/lib/db/client';
-import { clientIp, errorResponse, json, rateLimit, readJson, resolvePrincipal } from '@/lib/http';
+import { clientIp, crossSiteWrite, errorResponse, json, rateLimit, readJson, resolvePrincipal } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -45,6 +45,9 @@ export async function POST(request: Request) {
     const db = await getDb();
     const principal = await resolvePrincipal(request, db);
     if (!principal) return json({ error: { code: 'UNAUTHORIZED', message: 'Log in to chat with Genie.' } }, 401);
+    if (principal.via === 'session' && crossSiteWrite(request)) {
+      return json({ error: { code: 'FORBIDDEN', message: 'Cross-site request blocked.' } }, 403);
+    }
     rateLimit(`chat:${principal.userId}`, 30, 60_000);
     rateLimit(`chat-ip:${clientIp(request)}`, 60, 60_000);
 

@@ -3,6 +3,7 @@
  *   DATABASE_URL set   -> Postgres (Neon/Supabase). Runs during `vercel-build`.
  *   DATABASE_URL unset -> local PGlite in ./.data/pglite.
  */
+import './load-env';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import pg from 'pg';

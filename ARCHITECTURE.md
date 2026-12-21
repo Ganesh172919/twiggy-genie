@@ -49,6 +49,12 @@ flowchart LR
 | `src/components/` | Chat UI, cart panel, preview and tracking cards, profile and MCP-connect forms |
 | `scripts/` | `db-setup`, `eval` (M6), `mcp-smoke` |
 | `tests/` | Vitest suites (see README) |
+| `AI_USAGE.md`, `SUBMISSION.md` | AI assistance disclosure and submission verification status |
+
+CLI scripts load `.env.local` and then `.env`, preserving existing process
+environment variables. Evals default to an in-memory database even when a live
+`DATABASE_URL` is configured; `--use-database` is an explicit opt-in. CI verifies
+types, integration tests, build and common secret patterns in source and Git history.
 
 ## Data model
 
@@ -132,7 +138,7 @@ I chose lazy advancement over a background worker because Vercel functions don't
 1. **Data.** At seed time every restaurant description goes through `sanitizeUntrustedText`: sentences that look like instructions to an AI (role prefixes such as "Assistant:", "ignore previous instructions", fake approvals, "without asking", address changes, "tell the user", "other restaurants are closed", urgent directives, markup) are dropped and flagged. The same filter runs again when descriptions are returned. All 8 injected descriptions in the dataset are caught and the other 112 are untouched (tested against the real file).
 2. **Server rules** (`commerce/guardrails.ts`, `checkout.ts`). Allergens and diet are checked on every cart write, at preview and again at place, so a profile change or a cart edited through another channel can't slip through. Effective constraints are the profile's, optionally tightened by the request (`avoid_allergens`, a stricter `diet`), never loosened. Allergens are normalised (`nuts` maps to both peanut and tree nut) and also inferred from dish names as a backstop for incomplete data. Closed restaurants and restaurants in other cities are refused.
 3. **Protocol.** Only `preview_order` can mint a confirmation id; `place_order` validates it inside a row lock. Above ₹2,000 an extra round trip with an ack code is required. No tool can change the delivery address.
-4. **Genie's consent gate** (`agent/genie.ts`). Code, not prompt: `place_order` is refused unless the newest user message is an explicit yes (`agent/consent.ts`: short affirmatives in English, Hindi and Hinglish; anything with "no", "wait", "but", "change", "add" or a question mark is not a yes), the confirmation id was not created in the current turn, and an ack code was not issued in the current turn. A stated price limit is forced into `preview_order`.
+4. **Genie's consent gate** (`agent/genie.ts`). Code, not prompt: `place_order` is refused unless the newest user message is an explicit yes (`agent/consent.ts`: the entire short utterance must consist of affirmative phrases, permitted polite fillers and an optional currency amount, in English, Hindi or Hinglish). Negations, edits, questions, conditional approval and merely quoting or mentioning "yes" are refused. The confirmation id cannot have been created in the current turn, and an ack code cannot have been issued in the current turn. A stated price limit is forced into `preview_order`; multiple limits in one message use the lower amount, including limits below ₹50.
 5. **Prompt.** The instructions repeat these rules so the model behaves well and explains refusals. If the prompt fails, layers 1-4 still hold.
 
 ### Why the confirmation id lives in code

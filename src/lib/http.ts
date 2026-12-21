@@ -82,7 +82,7 @@ export async function resolvePrincipal(req: Request, db: Db): Promise<Principal 
  * CSRF defence for cookie-authenticated writes: browsers always send Origin on cross-site
  * POSTs, so a mismatch with the Host means another site is trying to use the session.
  */
-function crossSiteWrite(req: Request): boolean {
+export function crossSiteWrite(req: Request): boolean {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return false;
   const origin = req.headers.get('origin');
   if (!origin) return false;

@@ -7,8 +7,9 @@
  *   npm run eval -- --ids 1,5,6           # specific intents
  *   npm run eval -- --update-readme       # also rewrite the results block in README.md
  *
- * Without DATABASE_URL it uses a throwaway in-memory database, so runs are isolated and repeatable.
+ * Uses a throwaway in-memory database; --use-database opts into DATABASE_URL.
  */
+import './load-env';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import type { ModelMessage } from 'ai';
@@ -47,6 +48,7 @@ const MOCK = flag('mock');
 const MODEL = MOCK ? 'mock:greedy-agent' : (option('model') ?? process.env.GENIE_MODEL ?? 'google:gemini-3.8-flash');
 const MAX_TURNS = Number(option('max-turns') ?? 5);
 const DELAY_MS = Number(option('delay-ms') ?? 0);
+if (!flag('use-database')) delete process.env.DATABASE_URL;
 if (!process.env.DATABASE_URL) process.env.PGLITE_DIR = 'memory://';
 
 const Intent = z.object({

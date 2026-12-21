@@ -1,0 +1,39 @@
+# Submission
+
+Do not submit the contest form until the live checks and real-agent evals below
+are complete: the brief says links lock on submission.
+
+## What you built (3 lines, under 600 characters)
+
+Twiggy Genie is a food-ordering assistant for 120 restaurants and 3,000 dishes across six Indian cities.
+Its authenticated MCP tools enforce diet, allergies, budgets and expiring cart confirmations in code.
+The streaming web chat shows tool calls, a live cart and order tracking, with voice and Hinglish support.
+
+## Verification status (21 Dec 2026)
+
+- Local implementation: signup/login, profiles, commerce API, MCP, Genie integration, simulator and UI implemented.
+- Local checks: 42 tests, TypeScript and production build passed; HTTP MCP smoke checks passed in modern and legacy protocol modes.
+- Browser checks: guest sign-in and profile/MCP page passed on localhost.
+- Secrets: common-pattern scan of tracked source and reachable history passed; `.env*` is ignored except `.env.example`.
+- LLM key: pending local configuration. Real-agent evals have not been run; mock results are explicitly labelled.
+- Production: Vercel project `twiggy-genie` linked. Neon provisioning requires the account owner's marketplace terms acceptance.
+- Public GitHub repository: https://github.com/Ganesh172919/twiggy-genie (created 21 Dec 2026).
+- Production URL: pending database setup and deployment verification.
+
+## Before submitting
+
+1. Add an LLM key to `.env.local`. Confirm the model/provider matches `GENIE_MODEL`.
+2. Finish Neon setup or supply `DATABASE_URL`, then migrate/seed and deploy.
+3. Run `npm run eval -- --limit 25 --update-readme` (or all 40) and review failures, constraint violations, latency, tools and estimated cost.
+4. Run both `npm run mcp:smoke -- --base-url <live-url>` and the same command with `--legacy`.
+5. In an incognito window, sign up or start a guest session, place a safe order after its preview, edit quantities, confirm an order above ₹2,000 twice, track it and cancel an eligible order.
+6. Keep the deployment, database and LLM provider funded and active through **31 Jan 2027**. Check provider quotas during that period.
+7. Make genuine commits as you work across the required days. Existing commits are from 21 Dec; five days of history cannot be created truthfully in one session.
+8. Read the implementation and AI usage log before making the authorship/understanding declaration yourself.
+
+## Interview reading path
+
+Read `src/lib/commerce/checkout.ts`, then `src/lib/agent/genie.ts` and
+`src/lib/agent/consent.ts`. Explain cart fingerprints, expiration, single-use
+confirmation IDs, the second confirmation above ₹2,000 and why the LLM cannot
+enforce those rules alone. Then read the tests and one actual eval failure.
