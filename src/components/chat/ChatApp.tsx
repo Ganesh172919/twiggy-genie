@@ -55,8 +55,11 @@ function suggestions(profile: ProfileView, usuals: UsualOrder[]): string[] {
 function useVoice(onFinalTranscript: (text: string) => void) {
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState('');
+  const [supported, setSupported] = useState(false); // decided after mount so server and client HTML match
   const recognitionRef = useRef<any>(null);
-  const supported = typeof window !== 'undefined' && Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition);
+  useEffect(() => {
+    setSupported(Boolean((window as any).SpeechRecognition || (window as any).webkitSpeechRecognition));
+  }, []);
 
   const start = useCallback(() => {
     const Recognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
