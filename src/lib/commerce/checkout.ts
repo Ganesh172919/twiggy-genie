@@ -28,6 +28,7 @@ export function cartFingerprint(state: CartState, user: UserContext): string {
   return sha256Hex(
     JSON.stringify({
       restaurant: state.restaurantId,
+      version: state.version,
       items: state.lines.map((l) => [l.dish.id, l.quantity, l.dish.price]).sort(),
       address: [p.addressLine, p.locality, p.city, p.lat, p.lng],
     }),

@@ -6,15 +6,22 @@ import { useState } from 'react';
 import { ProfileFields, type ProfileFieldValues } from './ProfileFields';
 
 async function postJson(url: string, body: unknown): Promise<{ ok: boolean; error?: string }> {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (response.ok) return { ok: true };
-  const data = await response.json().catch(() => ({}));
-  const issues = data?.error?.details?.issues as Array<{ path: string; message: string }> | undefined;
-  return { ok: false, error: issues?.length ? issues.map((i) => `${i.path}: ${i.message}`).join('; ') : data?.error?.message };
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    if (response.ok) return { ok: true };
+    const data = await response.json().catch(() => ({}));
+    const issues = data?.error?.details?.issues as Array<{ path: string; message: string }> | undefined;
+    return {
+      ok: false,
+      error: issues?.length ? issues.map((i) => `${i.path}: ${i.message}`).join('; ') : data?.error?.message,
+    };
+  } catch {
+    return { ok: false, error: 'Could not reach the server. Check your connection and try again.' };
+  }
 }
 
 const DEFAULT_PROFILE: ProfileFieldValues = {
@@ -51,7 +58,13 @@ export function LoginForm() {
       </label>
       <label>
         <span className="label">Password</span>
-        <input className="input" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+        <input
+          className="input"
+          type="password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
       </label>
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button className="btn-primary" disabled={busy}>

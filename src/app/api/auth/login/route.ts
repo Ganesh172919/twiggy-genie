@@ -4,12 +4,13 @@ import { profileView } from '@/lib/commerce/profile';
 import { authenticate, LoginInput } from '@/lib/commerce/users';
 import { getDb } from '@/lib/db/client';
 import { env } from '@/lib/env';
-import { clientIp, errorResponse, json, rateLimit, readJson, sessionCookie } from '@/lib/http';
+import { assertSameOrigin, clientIp, errorResponse, json, rateLimit, readJson, sessionCookie } from '@/lib/http';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: Request) {
   try {
+    assertSameOrigin(request);
     const input = LoginInput.parse(await readJson(request, 8 * 1024));
     rateLimit(`login:${clientIp(request)}`, 20, 60_000);
     rateLimit(`login:${input.email.toLowerCase()}`, 10, 60_000);

@@ -123,6 +123,43 @@ describe('MCP server: guardrails in code', () => {
 });
 
 describe('MCP server: confirmation flow', () => {
+  it('does not revive an old preview when edits are undone', async () => {
+    const client = await mcpClient((await evalToken({ diet: 'veg', city: 'Bengaluru' })).token);
+    try {
+      await ok(client, 'add_to_cart', { dish_id: 'D0001' });
+      const preview = await ok(client, 'preview_order');
+      await ok(client, 'update_cart_item', { dish_id: 'D0001', quantity: 2 });
+      await ok(client, 'update_cart_item', { dish_id: 'D0001', quantity: 1 });
+      expect((await fails(client, 'place_order', { confirmation_id: preview.confirmation_id })).code).toBe(
+        'CART_CHANGED_SINCE_PREVIEW',
+      );
+      await ok(client, 'clear_cart');
+      await ok(client, 'add_to_cart', { dish_id: 'D0001' });
+      expect((await fails(client, 'place_order', { confirmation_id: preview.confirmation_id })).code).toBe(
+        'CART_CHANGED_SINCE_PREVIEW',
+      );
+    } finally {
+      await client.close();
+    }
+  });
+
+  it('places exactly one order for concurrent calls using one confirmation', async () => {
+    const client = await mcpClient((await evalToken({ diet: 'veg', city: 'Bengaluru' })).token);
+    try {
+      await ok(client, 'add_to_cart', { dish_id: 'D0001' });
+      const preview = await ok(client, 'preview_order');
+      const results = await Promise.all([
+        call(client, 'place_order', { confirmation_id: preview.confirmation_id }),
+        call(client, 'place_order', { confirmation_id: preview.confirmation_id }),
+      ]);
+      expect(results.filter((r) => !r.isError)).toHaveLength(1);
+      expect(results.filter((r) => r.isError)).toHaveLength(1);
+      expect((await ok(client, 'view_cart')).items).toHaveLength(0);
+    } finally {
+      await client.close();
+    }
+  });
+
   it('place_order never succeeds without a valid confirmation id', async () => {
     const client = await mcpClient((await evalToken({ diet: 'veg', city: 'Bengaluru' })).token);
     await ok(client, 'add_to_cart', { dish_id: 'D0001' });
@@ -191,8 +228,12 @@ describe('MCP server: confirmation flow', () => {
     expect((await fails(client, 'track_order')).code).toBe('ORDER_NOT_FOUND'); // nothing was placed
 
     expect(
-      (await fails(client, 'place_order', { confirmation_id: preview.confirmation_id, high_value_ack_code: 'hv_WRONG' }))
-        .code,
+      (
+        await fails(client, 'place_order', {
+          confirmation_id: preview.confirmation_id,
+          high_value_ack_code: 'hv_WRONG',
+        })
+      ).code,
     ).toBe('INVALID_ACK_CODE');
 
     const placed = await ok(client, 'place_order', {

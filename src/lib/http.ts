@@ -32,8 +32,11 @@ export function errorResponse(error: unknown): Response {
 }
 
 export async function readJson(req: Request, maxBytes = 256 * 1024): Promise<unknown> {
+  const length = Number(req.headers.get('content-length'));
+  if (length > maxBytes) throw new CommerceError('VALIDATION_ERROR', 'Request body is too large.', { status: 413 });
   const text = await req.text();
-  if (text.length > maxBytes) throw new CommerceError('VALIDATION_ERROR', 'Request body is too large.', { status: 413 });
+  if (Buffer.byteLength(text, 'utf8') > maxBytes)
+    throw new CommerceError('VALIDATION_ERROR', 'Request body is too large.', { status: 413 });
   return text ? JSON.parse(text) : {};
 }
 
@@ -42,7 +45,13 @@ export function readCookie(req: Request, name: string): string | undefined {
   if (!header) return undefined;
   for (const part of header.split(';')) {
     const [key, ...rest] = part.trim().split('=');
-    if (key === name) return decodeURIComponent(rest.join('='));
+    if (key === name) {
+      try {
+        return decodeURIComponent(rest.join('='));
+      } catch {
+        return undefined;
+      }
+    }
   }
   return undefined;
 }
@@ -91,6 +100,10 @@ export function crossSiteWrite(req: Request): boolean {
   } catch {
     return true;
   }
+}
+
+export function assertSameOrigin(req: Request): void {
+  if (crossSiteWrite(req)) throw new CommerceError('FORBIDDEN', 'Cross-site request blocked.', { status: 403 });
 }
 
 export interface AuthedContext {

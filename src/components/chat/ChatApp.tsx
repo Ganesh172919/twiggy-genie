@@ -1,6 +1,7 @@
 'use client';
 
 import { useChat } from '@ai-sdk/react';
+import Link from 'next/link';
 import { DefaultChatTransport, type UIMessage } from 'ai';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { CartView, OrderView, PreviewView, ProfileView, UsualOrder } from '@/lib/commerce/views';
@@ -214,7 +215,7 @@ export function ChatApp({
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-4">
           {!genieReady && (
             <div className="rounded-xl bg-amber-50 p-3 text-sm text-amber-800">
-              No LLM key is configured on this deployment, so Genie can't chat yet. The MCP server at /mcp works.
+              Genie needs an LLM key before it can chat. <Link href="/restaurants" className="font-semibold underline">Browse restaurants and order directly</Link> in the meantime.
             </div>
           )}
           {messages.length === 0 && (

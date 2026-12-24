@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { api, errorMessage, jsonBody } from '@/lib/client-api';
 
 interface TokenRow {
   id: string;
@@ -55,28 +56,38 @@ export function McpConnect({ initialTokens, mcpUrl }: { initialTokens: TokenRow[
   const [label, setLabel] = useState('Claude Desktop');
   const [created, setCreated] = useState<string>();
   const [error, setError] = useState<string>();
+  const [busy, setBusy] = useState(false);
 
   async function reload() {
-    const response = await fetch('/api/tokens');
-    if (response.ok) setTokens((await response.json()).tokens);
+    setTokens((await api<{ tokens: TokenRow[] }>('/api/tokens')).tokens);
   }
 
   async function create() {
     setError(undefined);
-    const response = await fetch('/api/tokens', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ label }),
-    });
-    const data = await response.json();
-    if (!response.ok) return setError(data?.error?.message ?? 'Could not create a token');
-    setCreated(data.token);
-    await reload();
+    setBusy(true);
+    try {
+      const data = await api<{ token: string }>('/api/tokens', jsonBody('POST', { label }));
+      setCreated(data.token);
+      await reload();
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function revoke(id: string) {
-    await fetch(`/api/tokens/${id}`, { method: 'DELETE' });
-    await reload();
+    setBusy(true);
+    setError(undefined);
+    try {
+      await api(`/api/tokens/${id}`, { method: 'DELETE' });
+      setCreated(undefined);
+      await reload();
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
@@ -86,8 +97,15 @@ export function McpConnect({ initialTokens, mcpUrl }: { initialTokens: TokenRow[
         your diet, allergens, address and orders.
       </p>
       <div className="flex gap-2">
-        <input className="input" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Token name" />
-        <button className="btn-primary shrink-0" onClick={create}>
+        <input
+          aria-label="Token name"
+          className="input"
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          placeholder="Token name"
+          maxLength={60}
+        />
+        <button className="btn-primary shrink-0" onClick={create} disabled={busy || !label.trim()}>
           Create token
         </button>
       </div>
@@ -115,7 +133,11 @@ export function McpConnect({ initialTokens, mcpUrl }: { initialTokens: TokenRow[
                 : `expires ${new Date(t.expiresAt).toLocaleDateString('en-IN')}${t.lastUsedAt ? ` · used ${new Date(t.lastUsedAt).toLocaleDateString('en-IN')}` : ''}`}
             </span>
             {!t.revokedAt && (
-              <button className="text-xs text-red-600 hover:underline" onClick={() => revoke(t.id)}>
+              <button
+                className="text-xs text-red-600 hover:underline disabled:opacity-40"
+                disabled={busy}
+                onClick={() => revoke(t.id)}
+              >
                 Revoke
               </button>
             )}

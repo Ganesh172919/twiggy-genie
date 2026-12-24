@@ -7,7 +7,7 @@ One Next.js app holds all three pieces of the brief. The commerce rules live in 
 ```mermaid
 flowchart LR
   subgraph Browser
-    UI["Genie UI<br/>useChat, tool trace, cart, tracker"]
+    UI["Genie + Browse UI<br/>chat, menus, cart, checkout, tracker"]
   end
   subgraph Ext["External MCP clients"]
     C["Claude / Cursor / MCP Inspector"]
@@ -50,6 +50,8 @@ flowchart LR
 | `scripts/` | `db-setup`, `eval` (M6), `mcp-smoke` |
 | `tests/` | Vitest suites (see README) |
 | `AI_USAGE.md`, `SUBMISSION.md` | AI assistance disclosure and submission verification status |
+| `src/components/BrowseApp.tsx`, `src/app/restaurants/` | LLM-independent catalogue, explicit restaurant switching, previews and direct checkout |
+| `scripts/http-smoke.ts`, `TEST_REPORT.md` | Isolated production HTTP regression runner and validation evidence |
 
 CLI scripts load `.env.local` and then `.env`, preserving existing process
 environment variables. Evals default to an in-memory database even when a live
@@ -163,6 +165,17 @@ The catalogue is static, so each server instance caches it in memory for 5 minut
 ETA = the slowest dish's prep time + travel time. Travel time = haversine distance × 1.3 (roads are longer than straight lines) at 25 km/h, with a 3-minute minimum. Users pick a preset locality per city (there is no geocoder), and eval users get the city centre.
 
 ## Security
+
+As of version 1.1, the cart fingerprint includes its monotonically increasing
+revision. Restoring the same items after an edit cannot revive an old confirmation.
+Genie extracts explicit common English safety restrictions from user turns, forces
+them into search/menu/add inputs, and validates them again for edits and checkout.
+These wrappers complement the profile checks in the commerce services; they never
+relax the saved profile. Direct checkout uses the same preview/place services.
+
+Authentication POSTs share the same origin check as authenticated commerce writes.
+Request limits count UTF-8 bytes. SSE disconnects wake the polling loop and close
+without enqueueing into a cancelled stream.
 
 - **Passwords**: scrypt (N=16384, r=8, p=1) with a random salt, constant-time compare, and a dummy hash for unknown emails so timing doesn't reveal accounts.
 - **Sessions**: random 256-bit token in an HTTP-only, SameSite=Lax cookie (Secure in production); only its hash is stored, 30-day expiry.

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import type { OrderView } from '@/lib/commerce/views';
+import { api, errorMessage, jsonBody } from '@/lib/client-api';
 
 const time = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
@@ -30,16 +31,18 @@ export function OrderTracker({ initial, onChange }: { initial: OrderView; onChan
   async function cancel() {
     setCancelling(true);
     setError(undefined);
-    const response = await fetch(`/api/orders/${encodeURIComponent(order.order_id)}/cancel`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ reason: 'Cancelled from the chat' }),
-    });
-    const data = await response.json();
-    setCancelling(false);
-    if (!response.ok) return setError(data?.error?.message ?? 'Could not cancel');
-    setOrder(data);
-    onChange?.(data);
+    try {
+      const data = await api<OrderView>(
+        `/api/orders/${encodeURIComponent(order.order_id)}/cancel`,
+        jsonBody('POST', { reason: 'Cancelled by user' }),
+      );
+      setOrder(data);
+      onChange?.(data);
+    } catch (error) {
+      setError(errorMessage(error));
+    } finally {
+      setCancelling(false);
+    }
   }
 
   return (
@@ -69,7 +72,10 @@ export function OrderTracker({ initial, onChange }: { initial: OrderView; onChan
       </div>
       <ol className="mt-3 grid gap-1">
         {order.timeline.map((step) => (
-          <li key={step.status} className={`flex items-center gap-2 ${step.reached ? 'text-stone-800' : 'text-stone-400'}`}>
+          <li
+            key={step.status}
+            className={`flex items-center gap-2 ${step.reached ? 'text-stone-800' : 'text-stone-400'}`}
+          >
             <span
               className={`h-2 w-2 rounded-full ${
                 step.reached ? (step.status === 'CANCELLED' ? 'bg-stone-500' : 'bg-green-500') : 'bg-stone-300'

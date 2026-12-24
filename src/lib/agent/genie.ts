@@ -9,7 +9,11 @@ import {
   type ToolSet,
 } from 'ai';
 import { and, desc, eq, inArray } from 'drizzle-orm';
-import { getCartView } from '../commerce/cart';
+import { getCartView, readCartState } from '../commerce/cart';
+import { CommerceError } from '../commerce/errors';
+import { assertDishAllowed, effectiveConstraints } from '../commerce/guardrails';
+import { normalizeAllergens } from '../domain/allergens';
+import { strictestDiet, normalizeDiet } from '../domain/diet';
 import { getCatalog } from '../commerce/catalog';
 import { loadUserContext } from '../commerce/context';
 import { getUsuals } from '../commerce/profile';
@@ -19,6 +23,7 @@ import { orders } from '../db/schema';
 import { env } from '../env';
 import { connectInProcessMcp } from '../mcp/in-process-client';
 import { isExplicitConfirmation } from './consent';
+import { statedConstraints } from './constraints';
 import { statedPriceLimit } from './limits';
 import { resolveModel } from './model';
 import { buildInstructions } from './prompt';
@@ -162,7 +167,12 @@ export async function startGenieTurn(options: GenieTurnOptions): Promise<GenieTu
     db
       .select()
       .from(orders)
-      .where(and(eq(orders.userId, user.userId), inArray(orders.status, ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY'])))
+      .where(
+        and(
+          eq(orders.userId, user.userId),
+          inArray(orders.status, ['PLACED', 'ACCEPTED', 'PREPARING', 'OUT_FOR_DELIVERY']),
+        ),
+      )
       .orderBy(desc(orders.placedAt))
       .limit(1),
   ]);
@@ -173,6 +183,8 @@ export async function startGenieTurn(options: GenieTurnOptions): Promise<GenieTu
   const userSaidYes = isExplicitConfirmation(latestUserText(options.messages));
   // "under 300" said anywhere in the chat is enforced at preview time even if the model forgets it.
   const priceLimit = statedPriceLimit(options.messages);
+  const restrictions = statedConstraints(options.messages);
+  const constraints = effectiveConstraints(user, restrictions);
   const issuedThisTurn = { confirmations: new Set<string>(), ackCodes: new Set<string>() };
   let placedThisTurn = false;
   const trace: ToolTraceEntry[] = [];
@@ -210,6 +222,16 @@ export async function startGenieTurn(options: GenieTurnOptions): Promise<GenieTu
       execute: async (input) => {
         const started = Date.now();
         const args = { ...((input ?? {}) as Record<string, unknown>) };
+        if (['search_restaurants', 'get_menu', 'add_to_cart'].includes(mcpTool.name)) {
+          args.diet = strictestDiet(
+            constraints.diet,
+            normalizeDiet(typeof args.diet === 'string' ? args.diet : undefined),
+          );
+          args.avoid_allergens = normalizeAllergens([
+            ...constraints.avoidAllergens,
+            ...(Array.isArray(args.avoid_allergens) ? args.avoid_allergens : []),
+          ]);
+        }
         if (mcpTool.name === 'preview_order' && priceLimit !== null) {
           const asked = typeof args.max_total_inr === 'number' ? args.max_total_inr : Infinity;
           args.max_total_inr = Math.min(asked, priceLimit);
@@ -217,9 +239,32 @@ export async function startGenieTurn(options: GenieTurnOptions): Promise<GenieTu
         if (mcpTool.name === 'place_order') {
           const refusal = consentGate(args);
           if (refusal) {
-            trace.push({ tool: mcpTool.name, input: args, output: refusal, isError: true, blocked: String((refusal.error as Json).code), ms: 0 });
+            trace.push({
+              tool: mcpTool.name,
+              input: args,
+              output: refusal,
+              isError: true,
+              blocked: String((refusal.error as Json).code),
+              ms: 0,
+            });
             return refusal;
           }
+        }
+        // Re-check chat-only restrictions even if the model omits them during edits or checkout.
+        try {
+          if (mcpTool.name === 'update_cart_item' && Number(args.quantity) > 0) {
+            const hit = catalog.dishes.get(String(args.dish_id));
+            if (hit) assertDishAllowed(hit.dish, hit.restaurant, user, constraints);
+          }
+          if (mcpTool.name === 'preview_order' || mcpTool.name === 'place_order') {
+            const state = await readCartState(db, catalog, user.userId);
+            for (const line of state.lines) assertDishAllowed(line.dish, line.restaurant, user, constraints);
+          }
+        } catch (error) {
+          if (!(error instanceof CommerceError)) throw error;
+          const value = error.toJSON();
+          trace.push({ tool: mcpTool.name, input: args, output: value, isError: true, ms: Date.now() - started });
+          return value;
         }
         const result = await client.callTool({ name: mcpTool.name, arguments: args });
         const { value, isError } = toModelOutput(result);

@@ -14,6 +14,24 @@ This repo contains three pieces that share one codebase and one database:
 - Design notes: [ARCHITECTURE.md](ARCHITECTURE.md)
 - AI assistance log: [AI_USAGE.md](AI_USAGE.md)
 - Submission details and outstanding checks: [SUBMISSION.md](SUBMISSION.md)
+- Functionality verification: [TEST_REPORT.md](TEST_REPORT.md)
+
+## Version 1.1 upgrade
+
+- **Browse and order without an LLM:** `/restaurants` has search, price/rating/ETA filters,
+  safe menus, quantity controls, explicit restaurant switching, checkout previews,
+  two confirmations above ₹2,000, live tracking and cancellation. Mobile users have
+  a cart shortcut. Genie remains available separately when a provider key is configured.
+- **Checkout reliability:** every cart revision invalidates an older preview, even
+  if edits are undone. Concurrent placement with one confirmation produces one order.
+- **Chat restrictions in code:** explicit common English diet/allergy restrictions
+  accumulate across turns and are forced into tools, edits and checkout.
+- **HTTP and forms:** authentication routes reject cross-site writes; malformed cookies,
+  UTF-8 body limits and filter validation are covered. Network errors release form
+  buttons and show an actionable message. Order streams stop work when disconnected.
+- **Dependencies and CI:** AI SDK/provider and PGlite patches updated. The legacy
+  Drizzle generator's nested esbuild is overridden to a patched release; schema
+  generation was verified. CI runs the production HTTP suite and dependency audit.
 
 ## Contents
 
@@ -48,6 +66,10 @@ No database setup is needed locally. Without `DATABASE_URL` the app starts an em
 
 Open the app, pick **Start ordering as a guest** (or sign up), and talk to Genie. Without an LLM key Genie says it is not configured, but the MCP server, the REST API and the rest of the UI still work.
 
+For direct ordering, choose **Browse**. This path uses the same commerce services
+and server guardrails, with no LLM required. The price filter is per dish; the cart
+preview shows the entire order total before confirmation.
+
 ### Test logins
 
 Use **Start ordering as a guest** on the home page: each click creates an isolated
@@ -60,6 +82,8 @@ Automated reviewers should use `POST /api/eval/token` below.
 | --- | --- |
 | `npm run dev` / `build` / `start` | Next.js dev server, production build, production server |
 | `npm test` | Vitest suite (in-memory Postgres per file, no network) |
+| `npm run test:http` | Start an isolated production server, test actual HTTP endpoints and write `evals/results/http-latest.*` (run `build` first) |
+| `npm run verify` | Typecheck, tests, build, production HTTP scenarios and secret scan |
 | `npm run typecheck` | TypeScript, no emit |
 | `npm run secrets:check` | Scan tracked files and reachable Git history for common secret patterns (values redacted) |
 | `npm run db:setup` | Migrate and seed `DATABASE_URL` (or local PGlite) |
@@ -195,19 +219,20 @@ _Not run with an LLM yet. Run `npm run eval -- --update-readme` with `GOOGLE_GEN
 
 ## Tests
 
-Verified on 21 Dec 2026: **42 tests passed**, TypeScript passed, production build
-passed, and the official MCP client's HTTP smoke checks passed in both protocol
-eras against the local server. Guest sign-in and profile pages were checked in
-the browser. These checks do not substitute for real LLM evals or live deployment
-verification. GitHub Actions runs type checking, tests, build and the secret scan.
+Verified on 24 Dec 2026: **53 tests passed**, TypeScript and production build
+passed, and **8/8 production HTTP scenarios passed**, including both MCP protocol
+eras, auth/token lifecycle, checkout and SSE. Browser checks covered direct checkout
+above ₹2,000, cancellation, order history and phone layout. See [TEST_REPORT.md](TEST_REPORT.md)
+and the [HTTP report](evals/results/http-latest.md) for the exact coverage and limits.
 
-`npm test` runs 5 files against an in-memory Postgres per file:
+`npm test` runs 6 files against an in-memory Postgres per file:
 
 - `tests/mcp.test.ts`: a real MCP client over the `/mcp` route handler (both protocol eras): tool schemas, 401s, allergen/diet/Jain/closed/city traps, one-restaurant carts, injection stripping, the full confirmation flow (fake, changed, superseded, reused, expired ids), the ₹2,000 ack, price limits, tracking, cancelling and cross-user isolation.
 - `tests/genie.test.ts`: Genie driven by a scripted model, proving the consent gate holds even when the model tries to place an order early.
 - `tests/commerce.test.ts`: search filters and ETA, free-text queries, "Spice House 7", cities without a cuisine, menus, and the simulator timeline.
 - `tests/api.test.ts`: sign-up/login, profile updates, CSRF protection, bearer vs session rules, the eval-token contract, Genie without an LLM key.
 - `tests/domain.test.ts`: diet and allergen rules, ETA, the injection filter on the real dataset, consent detection, price-limit parsing.
+- `tests/http.test.ts`: cross-site authentication writes, malformed cookies, UTF-8 request limits and search range validation.
 
 ## REST API
 
@@ -264,6 +289,10 @@ The MCP endpoint is stateless, so it needs no sticky sessions, and the order sim
 - **`open_hours` is shown but not enforced**; `is_open` is the live switch. Hidden tests can run at any hour, and enforcing hours would close most restaurants at night.
 - **Addresses are preset localities** (no geocoder), so ETAs are approximate.
 - **The rate limiter is per server instance.** A shared store such as Redis would make it global.
+- Chat restriction extraction recognises explicit common English forms such as "no peanuts",
+  "allergic to soy", "gluten-free" and "Jain". The profile remains authoritative;
+  users should save medical dietary restrictions there. Other phrasings depend on
+  the model supplying typed tool constraints and need real-provider evaluation.
 - Group orders from a shared link are not built.
 
 ## Authorship

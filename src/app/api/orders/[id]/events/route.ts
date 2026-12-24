@@ -23,8 +23,12 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const first = await trackOrder(db, user, id); // 404s for other users' orders
 
     const encoder = new TextEncoder();
+    let stopped = false;
+    let wake: (() => void) | undefined;
+    const onAbort = () => wake?.();
     const stream = new ReadableStream<Uint8Array>({
       async start(controller) {
+        request.signal.addEventListener('abort', onAbort, { once: true });
         let last = '';
         const startedAt = Date.now();
         const send = (event: string, data: unknown) =>
@@ -32,7 +36,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         controller.enqueue(encoder.encode('retry: 1000\n\n'));
         let view = first;
         try {
-          while (!request.signal.aborted) {
+          while (!stopped && !request.signal.aborted) {
             const key = `${view.status}:${view.minutes_remaining}`;
             if (key !== last) {
               send('order', view);
@@ -43,14 +47,30 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
               break;
             }
             if (Date.now() - startedAt > STREAM_MS) break;
-            await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+            await new Promise<void>((resolve) => {
+              const timer = setTimeout(resolve, POLL_MS);
+              wake = () => {
+                clearTimeout(timer);
+                resolve();
+              };
+            });
+            wake = undefined;
+            if (stopped || request.signal.aborted) break;
             view = await trackOrder(db, user, id);
           }
         } catch (error) {
-          console.error('[order-events]', error);
+          if (!stopped && !request.signal.aborted) console.error('[order-events]', error);
         } finally {
-          controller.close();
+          request.signal.removeEventListener('abort', onAbort);
+          if (!stopped) {
+            stopped = true;
+            controller.close();
+          }
         }
+      },
+      cancel() {
+        stopped = true;
+        wake?.();
       },
     });
 

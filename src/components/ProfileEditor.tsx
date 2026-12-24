@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import type { City } from '@/lib/domain/constants';
 import type { ProfileView } from '@/lib/commerce/views';
+import { api, errorMessage, jsonBody } from '@/lib/client-api';
 import { ProfileFields, type ProfileFieldValues } from './ProfileFields';
 
 export function ProfileEditor({ profile }: { profile: ProfileView }) {
@@ -24,16 +25,15 @@ export function ProfileEditor({ profile }: { profile: ProfileView }) {
     e.preventDefault();
     setBusy(true);
     setMessage(undefined);
-    const response = await fetch('/api/me', {
-      method: 'PATCH',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ name, address_line: addressLine, ...fields }),
-    });
-    const data = await response.json().catch(() => ({}));
-    setBusy(false);
-    if (!response.ok) return setMessage({ ok: false, text: data?.error?.message ?? 'Could not save' });
-    setMessage({ ok: true, text: 'Saved. Genie and the MCP tools use the new profile right away.' });
-    router.refresh();
+    try {
+      await api('/api/me', jsonBody('PATCH', { name, address_line: addressLine, ...fields }));
+      setMessage({ ok: true, text: 'Saved. Genie and the MCP tools use the new profile right away.' });
+      router.refresh();
+    } catch (error) {
+      setMessage({ ok: false, text: errorMessage(error) });
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (

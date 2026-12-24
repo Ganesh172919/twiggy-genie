@@ -8,7 +8,7 @@ import { normalizeDiet } from '@/lib/domain/diet';
 import { normalizeCity } from '@/lib/domain/geo';
 import { getDb } from '@/lib/db/client';
 import { env } from '@/lib/env';
-import { clientIp, errorResponse, json, rateLimit, readJson, sessionCookie } from '@/lib/http';
+import { assertSameOrigin, clientIp, errorResponse, json, rateLimit, readJson, sessionCookie } from '@/lib/http';
 
 export const runtime = 'nodejs';
 
@@ -23,6 +23,7 @@ const DemoInput = z.object({
 /** "Try it without signing up": a fresh guest account with the chosen profile. */
 export async function POST(request: Request) {
   try {
+    assertSameOrigin(request);
     rateLimit(`demo:${clientIp(request)}`, 20, 60_000);
     const input = DemoInput.parse(await readJson(request, 8 * 1024));
     const city = normalizeCity(input.city);

@@ -6,9 +6,9 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const MenuQuery = z.object({
-  max_price: z.coerce.number().optional(),
-  min_spice: z.coerce.number().optional(),
-  max_spice: z.coerce.number().optional(),
+  max_price: z.coerce.number().int().positive().optional(),
+  min_spice: z.coerce.number().int().min(0).max(5).optional(),
+  max_spice: z.coerce.number().int().min(0).max(5).optional(),
   include_incompatible: z.enum(['true', 'false']).optional(),
 });
 

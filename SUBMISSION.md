@@ -9,11 +9,11 @@ Twiggy Genie is a food-ordering assistant for 120 restaurants and 3,000 dishes a
 Its authenticated MCP tools enforce diet, allergies, budgets and expiring cart confirmations in code.
 The streaming web chat shows tool calls, a live cart and order tracking, with voice and Hinglish support.
 
-## Verification status (21 Dec 2026)
+## Verification status (24 Dec 2026, version 1.1)
 
 - Local implementation: signup/login, profiles, commerce API, MCP, Genie integration, simulator and UI implemented.
-- Local checks: 42 tests, TypeScript and production build passed; HTTP MCP smoke checks passed in modern and legacy protocol modes.
-- Browser checks: guest sign-in and profile/MCP page passed on localhost.
+- Local checks: 53 tests, TypeScript and production build passed; 8/8 production HTTP scenarios passed, including modern/legacy MCP, token revocation, two-stage checkout, SSE and the delivered/cancelled lifecycle.
+- Browser checks: direct restaurant browsing, cart edits, ₹2,401 two-stage checkout, live tracking, cancellation, order history and mobile layout passed on localhost. Details: `TEST_REPORT.md`.
 - Secrets: common-pattern scan of tracked source and reachable history passed; `.env*` is ignored except `.env.example`.
 - LLM key: pending local configuration. Real-agent evals have not been run; mock results are explicitly labelled.
 - Production: Vercel project `twiggy-genie` linked. Neon provisioning requires the account owner's marketplace terms acceptance.
@@ -28,7 +28,7 @@ The streaming web chat shows tool calls, a live cart and order tracking, with vo
 4. Run both `npm run mcp:smoke -- --base-url <live-url>` and the same command with `--legacy`.
 5. In an incognito window, sign up or start a guest session, place a safe order after its preview, edit quantities, confirm an order above ₹2,000 twice, track it and cancel an eligible order.
 6. Keep the deployment, database and LLM provider funded and active through **31 Jan 2027**. Check provider quotas during that period.
-7. Make genuine commits as you work across the required days. Existing commits are from 21 Dec; five days of history cannot be created truthfully in one session.
+7. Make genuine commits as you work across the required days. Work is recorded on 21 and 24 Dec; five days of history cannot be created truthfully in one session.
 8. Read the implementation and AI usage log before making the authorship/understanding declaration yourself.
 
 ## Interview reading path

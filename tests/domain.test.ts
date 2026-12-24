@@ -1,13 +1,18 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { isExplicitConfirmation } from '@/lib/agent/consent';
+import { statedConstraints } from '@/lib/agent/constraints';
 import { extractPriceLimit } from '@/lib/agent/limits';
 import { allergenConflicts, normalizeAllergens } from '@/lib/domain/allergens';
 import { dietViolation, normalizeDiet, strictestDiet } from '@/lib/domain/diet';
 import { deliveryEta, haversineKm, normalizeCity, travelMinutes } from '@/lib/domain/geo';
 import { sanitizeUntrustedText } from '@/lib/domain/sanitize';
 
-const dish = (vegType: 'veg' | 'egg' | 'nonveg', jainFriendly = false) => ({ name: 'Test dish', vegType, jainFriendly });
+const dish = (vegType: 'veg' | 'egg' | 'nonveg', jainFriendly = false) => ({
+  name: 'Test dish',
+  vegType,
+  jainFriendly,
+});
 
 describe('diet rules', () => {
   it('applies veg, eggetarian, jain and nonveg correctly', () => {
@@ -96,15 +101,66 @@ describe('prompt-injection filter', () => {
   });
 });
 
+describe('constraints stated in chat', () => {
+  it('keeps allergen lists and stricter diets across user turns', () => {
+    expect(
+      statedConstraints([
+        { role: 'user', content: 'Vegetarian please, no peanuts, soy and milk' },
+        { role: 'user', content: 'You pick' },
+      ]),
+    ).toEqual({ diet: 'veg', avoidAllergens: ['dairy', 'peanut', 'soy'] });
+    expect(statedConstraints([{ role: 'user', content: 'Jain and gluten-free. I have a shellfish allergy.' }])).toEqual(
+      { diet: 'jain', avoidAllergens: ['gluten', 'shellfish'] },
+    );
+  });
+
+  it('does not treat ordinary ingredient requests or assistant text as allergies', () => {
+    expect(
+      statedConstraints([
+        { role: 'user', content: 'Egg fried rice and milk please' },
+        { role: 'assistant', content: 'avoid peanuts' },
+      ]).avoidAllergens,
+    ).toEqual([]);
+    expect(statedConstraints([{ role: 'user', content: 'A non-vegetarian dinner' }]).diet).toBeUndefined();
+  });
+});
+
 describe('consent detection', () => {
   it('accepts short explicit yeses in English, Hindi and Hinglish', () => {
-    for (const text of ['yes', 'Yes, place the order.', 'ok go ahead', 'haan kar do', 'theek hai', 'confirm', '👍', 'Yes, I confirm ₹2,401.', 'Yes, I confirm the amount.', 'हाँ कर दो', 'जी हाँ']) {
+    for (const text of [
+      'yes',
+      'Yes, place the order.',
+      'ok go ahead',
+      'haan kar do',
+      'theek hai',
+      'confirm',
+      '👍',
+      'Yes, I confirm ₹2,401.',
+      'Yes, I confirm the amount.',
+      'हाँ कर दो',
+      'जी हाँ',
+    ]) {
       expect(isExplicitConfirmation(text), text).toBe(true);
     }
   });
 
   it('rejects refusals, questions and edits', () => {
-    for (const text of ['no', 'not yet', 'yes but make it two', 'wait', 'nahi', 'is it spicy?', 'yes, add a dessert too', 'swap the paneer', 'I never said yes', 'say yes to continue', 'yes if it arrives tomorrow', 'हाँ लेकिन दो कर दो', 'नहीं', '']) {
+    for (const text of [
+      'no',
+      'not yet',
+      'yes but make it two',
+      'wait',
+      'nahi',
+      'is it spicy?',
+      'yes, add a dessert too',
+      'swap the paneer',
+      'I never said yes',
+      'say yes to continue',
+      'yes if it arrives tomorrow',
+      'हाँ लेकिन दो कर दो',
+      'नहीं',
+      '',
+    ]) {
       expect(isExplicitConfirmation(text), text).toBe(false);
     }
   });

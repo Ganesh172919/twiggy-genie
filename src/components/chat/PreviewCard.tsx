@@ -46,7 +46,7 @@ export function PreviewCard({
         )}
         {preview.needs_reconfirmation && (
           <div className="rounded-lg bg-red-50 px-2 py-1 text-xs text-red-700">
-            Above ₹2,000: Genie will ask you to confirm twice.
+            Above ₹2,000: you must confirm twice before the order is placed.
           </div>
         )}
       </div>

@@ -5,21 +5,21 @@ import { withUser } from '@/lib/http';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const num = z.coerce.number().optional();
+const positiveInt = z.coerce.number().int().positive().optional();
 const SearchQuery = z.object({
   query: z.string().max(120).optional(),
   cuisine: z.string().max(40).optional(),
   veg: z.enum(['true', 'false']).optional(),
   diet: z.string().max(20).optional(),
-  max_price: num,
-  min_rating: num,
-  max_eta: num,
-  min_spice: num,
-  max_spice: num,
+  max_price: positiveInt,
+  min_rating: z.coerce.number().min(0).max(5).optional(),
+  max_eta: positiveInt,
+  min_spice: z.coerce.number().int().min(0).max(5).optional(),
+  max_spice: z.coerce.number().int().min(0).max(5).optional(),
   avoid: z.string().max(200).optional(),
   include_closed: z.enum(['true', 'false']).optional(),
   sort: z.enum(['relevance', 'rating', 'eta', 'price']).optional(),
-  limit: num,
+  limit: z.coerce.number().int().min(1).max(20).optional(),
 });
 
 /** GET /api/restaurants?query=biryani&veg=true&max_price=300&max_eta=30&avoid=peanut */

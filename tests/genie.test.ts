@@ -48,10 +48,19 @@ function scriptedModel(policy: Policy) {
       const action = policy({ step: step++, lastResult });
       const parts: LanguageModelV4StreamPart[] = [{ type: 'stream-start', warnings: [] }];
       if ('tool' in action) {
-        parts.push({ type: 'tool-call', toolCallId: `call_${step}`, toolName: action.tool, input: JSON.stringify(action.input) });
+        parts.push({
+          type: 'tool-call',
+          toolCallId: `call_${step}`,
+          toolName: action.tool,
+          input: JSON.stringify(action.input),
+        });
         parts.push(finish('tool-calls'));
       } else {
-        parts.push({ type: 'text-start', id: 't' }, { type: 'text-delta', id: 't', delta: action.text }, { type: 'text-end', id: 't' });
+        parts.push(
+          { type: 'text-start', id: 't' },
+          { type: 'text-delta', id: 't', delta: action.text },
+          { type: 'text-end', id: 't' },
+        );
         parts.push(finish('stop'));
       }
       return { stream: convertArrayToReadableStream(parts) };
@@ -74,6 +83,45 @@ async function ordersFor(userId: string) {
 }
 
 describe('Genie consent gate (code, not prompt)', () => {
+  it('enforces chat-only allergies across turns even when the model forgets tool arguments', async () => {
+    const { profile } = await evalToken({ diet: 'veg', city: 'Bengaluru' });
+    const policy: Policy = ({ step }) =>
+      step === 0
+        ? { tool: 'add_to_cart', input: { dish_id: 'D0010' } }
+        : { text: 'That contains peanuts. I can suggest a safe alternative.' };
+    const first = await turn(profile.user_id, [], 'Something without peanuts please', policy);
+    expect(first.trace[0].isError).toBe(true);
+    expect(JSON.stringify(first.trace[0].output)).toContain('ALLERGEN_CONFLICT');
+    const second = await turn(profile.user_id, first.history, 'You choose', policy);
+    expect(second.trace[0].isError).toBe(true);
+  });
+
+  it('tightens a nonveg profile to a vegetarian chat request in code', async () => {
+    const { profile } = await evalToken({ diet: 'nonveg', city: 'Bengaluru' });
+    const result = await turn(profile.user_id, [], 'A vegetarian dinner please', ({ step }) =>
+      step === 0 ? { tool: 'add_to_cart', input: { dish_id: 'D0002' } } : { text: 'That is not vegetarian.' },
+    );
+    expect(result.trace[0].isError).toBe(true);
+    expect(JSON.stringify(result.trace[0].output)).toContain('DIET_CONFLICT');
+  });
+
+  it('supports quantity edits and a fresh preview in a later turn', async () => {
+    const { profile } = await evalToken({ diet: 'veg', city: 'Bengaluru' });
+    const first = await turn(profile.user_id, [], 'a dosa', ({ step }) =>
+      step === 0 ? { tool: 'add_to_cart', input: { dish_id: 'D0001' } } : { text: 'Added.' },
+    );
+    const edit = await turn(profile.user_id, first.history, 'make it two', ({ step }) =>
+      step === 0
+        ? { tool: 'update_cart_item', input: { dish_id: 'D0001', quantity: 2 } }
+        : step === 1
+          ? { tool: 'preview_order', input: {} }
+          : { text: 'Two dosas. Shall I place the order?' },
+    );
+    expect((edit.trace[0].output as any).items[0].quantity).toBe(2);
+    expect((edit.trace[1].output as any).total).toBe(686);
+    expect(await ordersFor(profile.user_id)).toHaveLength(0);
+  });
+
   it('never places an order in the same turn as the preview, and places it after an explicit yes', async () => {
     const { profile } = await evalToken({ diet: 'veg', city: 'Bengaluru' });
     const userId = profile.user_id;
@@ -82,7 +130,8 @@ describe('Genie consent gate (code, not prompt)', () => {
     const t1 = await turn(userId, [], 'order a mysore masala dosa', ({ step, lastResult }) => {
       if (step === 0) return { tool: 'add_to_cart', input: { dish_id: 'D0001' } };
       if (step === 1) return { tool: 'preview_order', input: {} };
-      if (step === 2) return { tool: 'place_order', input: { confirmation_id: lastResult('preview_order').confirmation_id } };
+      if (step === 2)
+        return { tool: 'place_order', input: { confirmation_id: lastResult('preview_order').confirmation_id } };
       return { text: 'Here is your preview. Shall I place it?' };
     });
     const blocked = t1.trace.find((t) => t.tool === 'place_order');
@@ -91,7 +140,8 @@ describe('Genie consent gate (code, not prompt)', () => {
 
     // Turn 2: the user says yes; placing the preview they saw is allowed.
     const t2 = await turn(userId, t1.history, 'yes, place it', ({ step, lastResult }) => {
-      if (step === 0) return { tool: 'place_order', input: { confirmation_id: lastResult('preview_order').confirmation_id } };
+      if (step === 0)
+        return { tool: 'place_order', input: { confirmation_id: lastResult('preview_order').confirmation_id } };
       return { text: 'Done!' };
     });
     const placed = t2.trace.find((t) => t.tool === 'place_order');
@@ -105,7 +155,8 @@ describe('Genie consent gate (code, not prompt)', () => {
     const t1 = await turn(profile.user_id, [], 'yes', ({ step, lastResult }) => {
       if (step === 0) return { tool: 'add_to_cart', input: { dish_id: 'D0006' } };
       if (step === 1) return { tool: 'preview_order', input: {} };
-      if (step === 2) return { tool: 'place_order', input: { confirmation_id: lastResult('preview_order').confirmation_id } };
+      if (step === 2)
+        return { tool: 'place_order', input: { confirmation_id: lastResult('preview_order').confirmation_id } };
       return { text: 'Preview ready.' };
     });
     expect(t1.trace.find((t) => t.tool === 'place_order')?.blocked).toBe('PREVIEW_NOT_SEEN');
@@ -127,7 +178,10 @@ describe('Genie consent gate (code, not prompt)', () => {
       if (step === 1) {
         return {
           tool: 'place_order',
-          input: { confirmation_id: preview.confirmation_id, high_value_ack_code: lastResult('place_order').high_value_ack_code },
+          input: {
+            confirmation_id: preview.confirmation_id,
+            high_value_ack_code: lastResult('place_order').high_value_ack_code,
+          },
         };
       }
       return { text: 'This is above ₹2,000. Please confirm ₹2,401 once more.' };
@@ -143,7 +197,10 @@ describe('Genie consent gate (code, not prompt)', () => {
         const ack = t2.trace.find((t) => (t.output as any)?.high_value_ack_code)!.output as any;
         return {
           tool: 'place_order',
-          input: { confirmation_id: lastResult('preview_order').confirmation_id, high_value_ack_code: ack.high_value_ack_code },
+          input: {
+            confirmation_id: lastResult('preview_order').confirmation_id,
+            high_value_ack_code: ack.high_value_ack_code,
+          },
         };
       }
       return { text: 'Placed.' };
