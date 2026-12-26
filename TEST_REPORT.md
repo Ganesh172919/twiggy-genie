@@ -1,61 +1,103 @@
-# Version 1.1 verification — 24 Dec 2026
+# Version 1.2 verification — 26 Dec 2026
 
-Environment: Node 24.16.0, Next.js 16.5.3, embedded PGlite for local tests.
-No live LLM key or external Postgres connection was configured during this run.
+Environment: Node 24.16.0, Next.js 16.5.3; isolated PGlite for automated tests and
+real Neon Postgres for the public deployment. Active model:
+`google:gemini-3.5-flash-lite`, Google free tier.
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Unit/service/route/MCP/Genie tests | 53 passed, 6 files | `npm test` |
-| TypeScript and Next route types | Passed | `npm run typecheck` |
+| Unit/service/route/MCP/Genie/pacing tests | 55 passed, 7 files | `npm test` |
+| TypeScript and Next route types | Passed | `npm run typecheck` and build typecheck |
 | Production build | Passed | `npm run build` |
-| Actual production HTTP scenarios | 8/8 passed | `evals/results/http-latest.md` and `.json` |
-| Dependency audit | 0 known vulnerabilities | `npm audit`; patched nested esbuild override |
-| Migration generator after dependency override | Passed, no schema changes | `npm run db:generate` |
-| Source/history secret patterns | 0 potential secrets found | `npm run secrets:check` (pattern-based, not exhaustive) |
-| Browser console errors | None observed | In-app browser against production localhost |
+| Actual production HTTP scenarios | 8/8 passed | [HTTP report](evals/results/http-latest.md) |
+| Dependency audit | 0 known vulnerabilities | `npm audit --audit-level=moderate` |
+| Source/history common secret patterns | 0 found | `npm run secrets:check`; pattern-based, not exhaustive |
+| Neon migration and catalogue seed | Passed, 120 restaurants / 3,000 dishes | `npm run db:setup`, public health endpoint |
+| Public MCP, current protocol | Passed, all 11 tools | official client `mcp:smoke` against live URL |
+| Public MCP, legacy initialize handshake | Passed | same command with `--legacy` |
+| Real model intent evaluation | 23/25 passed, 0 violations, 1 provider error | [real results](evals/results/latest.md), README results block |
+| Focused real-model regressions | 2/2 passed, 0 violations/errors | [Regression results](evals/results/regression-latest.md) |
+| Public browser guest checkout | Passed | In-app browser on the live URL |
+| Public Genie multi-turn ordering | Passed, real Gemini streaming | Hinglish request, quantity edit, milder swap, explicit confirmation, tracking/cancel |
+| Scheduled live checker | Passed on manual dispatch | [Live workflow](https://github.com/Ganesh172919/twiggy-genie/actions/runs/51880015390) |
+
+Live URL: [twiggy-genie-eight.vercel.app](https://twiggy-genie-eight.vercel.app).
 
 ## Automated functionality coverage
 
-1. Seeded catalogue counts, anonymous API denial and protected-page redirects.
+1. Catalogue counts, anonymous API denial and protected-page redirects.
 2. Signup, duplicate email, bad/correct login, HTTP-only sessions, profile updates,
-   user token creation/listing/revocation, revoked-token denial and logout.
-3. Guest profiles, diet/allergy-safe menus, search price/rating/ETA/spice filters,
+   token creation/list/revocation, revoked-token denial and logout.
+3. Guest profiles, diet/allergy-safe menus, price/rating/ETA/spice filters,
    invalid input, missing restaurants and quantities.
-4. Cart quantity edits/removal/clear, explicit restaurant switching, unsafe dishes,
-   wrong city, closed restaurants, Jain restrictions and injected descriptions.
-5. Fake/expired/superseded/used confirmations, restored-cart invalidation,
-   concurrent duplicate placement, stated budgets and two-step high-value checkout.
-6. Order isolation, SSE initial events and disconnect, cancellation and denial after
-   delivery; the production simulator reaches DELIVERED with all timeline stages.
-7. Required tool names and typed schemas through official MCP clients in modern
-   and legacy protocol modes, with the eval-token contract unchanged.
-8. Genie consent and multi-turn quantity edits using a scripted model, chat-only
-   diet/allergy enforcement across turns, price parsing, explicit English/Hindi
-   confirmations and refusals, and the missing-key chat stream.
+4. Cart edits/removal/clear, explicit restaurant switching, unsafe dishes, wrong
+   city, closed restaurants, Jain restrictions and injected descriptions.
+5. Fake/expired/superseded/used previews, restored-cart invalidation, concurrent
+   duplicate placement, budgets and two-stage high-value checkout.
+6. User isolation, SSE and disconnect, cancellation and denial after delivery;
+   the HTTP simulator reaches DELIVERED with every timeline stage.
+7. Required tool names and typed schemas through official MCP clients in both
+   protocol modes, preserving the eval-token contract.
+8. Genie consent and multi-turn quantity edits with a scripted model; common
+   chat-only diet/allergy constraints; English/Hindi confirmation and rejection;
+   missing-key stream; queued model request spacing and cancellation.
 
-## Browser checks
+Tests delete provider/database environment variables from their own process.
+The HTTP runner launches an isolated production server (port 3100 by default)
+with in-memory storage and no provider keys. Neither writes to the live database.
 
-Verified on the running production app: navigation from Genie to Browse, safe
-restaurant menu, adding Mysore Masala Dosa, six quantity increments to seven,
-the ₹2,401 preview, first confirmation without placement, second confirmation
-with placement, live progression to preparation, cancellation and order history.
-Phone viewport: no horizontal overflow, wrapped navigation and usable form controls.
-The final mobile refinement was also checked: the fixed cart shortcut reaches
-checkout from long menus, and empty-result notes contain customer-facing guidance
-without tool instructions.
+## Browser evidence
+
+On the public deployment, a fresh guest with vegetarian diet and peanut allergy
+saw filtered restaurant results and only safe dishes. Added Pani Puri (Special)
+from Urban Junction 109, reviewed the ₹92 preview and demo delivery address,
+confirmed placement, saw order TWG-QH61PY67 and its timeline, then cancelled it.
+These are simulated food orders, with no payment or real restaurant integration.
+Production signup, logout and password login also passed with a disposable test
+account. A guest profile budget change to ₹650 persisted after a full reload.
+
+On production, Genie understood a Hinglish request for one Pani Puri (Regular)
+from Urban Junction 109 under ₹300 with vegetarian/peanut restrictions. The visible
+tool trace showed search, menu, add and preview; no order was placed. “Make it two”
+updated the cart to ₹184 and issued a new preview. A less-spicy swap kept two
+portions, replaced spice 3/5 Regular with spice 2/5 Special, retained the ₹184
+total and issued another preview. Only a later explicit confirmation placed
+TWG-8VM3GJE2. The in-chat SSE tracker progressed to preparation and cancellation
+succeeded. No browser console errors were observed in this flow.
+
+Earlier local production browser checks covered seven Mysore Masala Dosas,
+a ₹2,401 preview, first confirmation without placement, second confirmation
+with placement, tracking, cancellation and order history. Phone viewport checks
+showed no horizontal overflow, usable controls and a fixed cart shortcut.
+
+## Real model observations and changes
+
+The first unpaced run reached Google's free-tier limit of 15 model requests per
+minute. It was stopped, not presented as a complete eval. The same key/model is
+now paced with a 5-second interval. Provider stream errors are recorded rather
+than silently treated as successful blank replies. Retrying a turn after a
+successful mutation is prohibited to avoid duplicate cart additions.
+
+An initial real clarification for “something nice” contained an introductory
+rhetorical question plus a final question. The strict check correctly failed it.
+The prompt was refined to request a declarative opening, options and one terminal
+question. The complete run passed 23/25 with zero violations, one clarification
+failure and one temporary provider error. Both focused regressions then passed
+(2/2, no errors/violations). The original full-run result is retained unchanged.
+Unknown usage from the provider error leaves its aggregate cost unavailable;
+the configured free-tier price is zero for all measured usage.
 
 ## Verification limits
 
-- The mock intent report is a harness self-test, not proof of real LLM quality.
-- Real LLM conversations, natural-language clarifications/swaps, provider streaming,
-  Hinglish quality and at least 25 real-agent intent evals require a provider key.
-- Microphone recognition and speech playback require a supported browser and
-  device permissions; no microphone or audible playback was exercised.
-- External Postgres migrations, hosted incognito access and uptime through 31 Jan
-  require database provisioning, deployment and monitoring. Local PGlite tests
-  cannot prove those production properties.
+- Real evals use the same Genie → MCP → commerce code, with isolated in-memory
+  Postgres and a scripted cooperative customer. They measure a sample, not every
+  possible conversation or third-party assistant.
+- The mock report is only a harness self-test and is labelled accordingly.
+- The pacer is per process. Separate Vercel instances share provider quota without
+  a distributed quota coordinator; rate-limit errors remain possible.
+- A fresh in-app browser and anonymous HTTP access were verified. A separate
+  incognito/private-browser check is listed in MANUAL_STEPS.md.
+- Device microphone recognition and audible speech output require human testing.
+- Future provider quota and uptime through 31 Jan require owner monitoring.
 
-Reproduce code verification with `npm ci` followed by `npm run verify`.
-The HTTP runner uses an isolated production server on port 3100 (override with
-`HTTP_TEST_PORT`), in-memory storage and an accelerated simulator. It disables
-provider keys in that child process and never writes test orders to the live DB.
+Reproduce code verification with `npm ci`, `npm run verify` and `npm audit`.

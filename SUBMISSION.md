@@ -1,41 +1,70 @@
 # Submission
 
-Do not submit the contest form until the live checks and real-agent evals below
-are complete: the brief says links lock on submission.
+Copy these fields after completing [MANUAL_STEPS.md](MANUAL_STEPS.md).
+The competition form has not been submitted and its personal declaration remains yours.
 
-Your exact account setup and final submission checklist is in [MANUAL_STEPS.md](MANUAL_STEPS.md).
+## GitHub repository
 
-## What you built (3 lines, under 600 characters)
+https://github.com/Ganesh172919/twiggy-genie
 
+Public; created **21 Dec 2026, 7:39:54 PM IST**, after the brief unlocked.
+
+## Live solution
+
+https://twiggy-genie-eight.vercel.app
+
+Public Vercel deployment, Node 24, free Neon Postgres in Singapore,
+Google `gemini-3.5-flash-lite` on the free tier. The same hostname is the submitted
+MCP base: `https://twiggy-genie-eight.vercel.app/mcp`.
+
+## What you built — exactly 3 lines, under 600 characters
+
+```text
 Twiggy Genie helps users order safely from 120 restaurants and 3,000 dishes across six Indian cities.
 Built with Next.js, Postgres and authenticated MCP tools, it offers streaming chat, live carts and order tracking.
 Next I would add OAuth for native MCP clients and shared group orders.
+```
 
-## Verification status (24 Dec 2026, version 1.1)
+## Verification status — 26 Dec 2026, version 1.2
 
-- Local implementation: signup/login, profiles, commerce API, MCP, Genie integration, simulator and UI implemented.
-- Local checks: 53 tests, TypeScript and production build passed; 8/8 production HTTP scenarios passed, including modern/legacy MCP, token revocation, two-stage checkout, SSE and the delivered/cancelled lifecycle.
-- Browser checks: direct restaurant browsing, cart edits, ₹2,401 two-stage checkout, live tracking, cancellation, order history and mobile layout passed on localhost. Details: `TEST_REPORT.md`.
-- Secrets: common-pattern scan of tracked source and reachable history passed; `.env*` is ignored except `.env.example`.
-- LLM key: pending local configuration. Real-agent evals have not been run; mock results are explicitly labelled.
-- Production: Vercel project `twiggy-genie` linked. Neon provisioning requires the account owner's marketplace terms acceptance.
-- Public GitHub repository: https://github.com/Ganesh172919/twiggy-genie (created 21 Dec 2026).
-- Production URL: pending database setup and deployment verification.
+- 55 automated tests in seven files; typecheck and production build passed.
+- 8/8 actual production HTTP regression scenarios; zero known dependency
+  vulnerabilities. Common secret patterns found none in source/reachable history.
+- Real Neon migration/seed: 120 restaurants, 3,000 dishes.
+- Official MCP client passed all 11 tools in both current and legacy protocol modes
+  against the public URL. The eight required tool names and eval-token endpoint
+  are unchanged.
+- Browser checks on production: guest ordering, diet/allergy menu filtering, cart,
+  preview, placement, tracking, cancellation, profile persistence, signup, logout
+  and password login. Real Gemini chat also passed a Hinglish request, quantity
+  edit and less-spicy swap, fresh previews, later confirmation and tracking/cancel.
+  High-value checkout and phone layout also checked locally.
+- Real model measurements: 23/25 tasks passed, 0 constraint violations and one
+  temporary provider error. Both focused regressions passed. See
+  [eval report](evals/results/latest.md), [regressions](evals/results/regression-latest.md)
+  and README.
+  Failures remain visible; mock results are separate.
+- Detailed coverage and limits: [TEST_REPORT.md](TEST_REPORT.md).
 
-## Before submitting
+## Before submitting and throughout review
 
-1. Add an LLM key to `.env.local`. Confirm the model/provider matches `GENIE_MODEL`.
-2. Finish Neon setup or supply `DATABASE_URL`, then migrate/seed and deploy.
-3. Run `npm run eval -- --limit 25 --update-readme` (or all 40) and review failures, constraint violations, latency, tools and estimated cost.
-4. Run both `npm run mcp:smoke -- --base-url <live-url>` and the same command with `--legacy`.
-5. In an incognito window, sign up or start a guest session, place a safe order after its preview, edit quantities, confirm an order above ₹2,000 twice, track it and cancel an eligible order.
-6. Keep the deployment, database and LLM provider funded and active through **31 Jan 2027**. Check provider quotas during that period.
-7. Preserve genuine commit history. The earlier checklist mentioned five commit days, while the latest pasted form does not list that condition; verify the official rule if applicable. Do not backdate commits.
-8. Read the implementation and AI usage log before making the authorship/understanding declaration yourself.
+1. Replace the API keys exposed in chat, update the Google key in production and
+   locally, redeploy, verify it, then revoke the old keys.
+2. Perform the final incognito and device microphone/audio checks.
+3. Review the code, architecture, real eval failures and AI assistance log before
+   making the personal understanding declaration.
+4. Submit by **27 Dec 2026, 11:59 PM IST**; links lock on submission.
+5. Keep the repository public, this hostname stable, `EVAL_TOKEN_ENABLED=true`,
+   and the hosting/database/provider accounts active through **31 Jan 2027**.
+
+The Google pacer is per process; serverless instances still share the provider's
+project quota. No paid fallback or automatic key rotation is enabled. Future free
+quota and availability require owner monitoring.
 
 ## Interview reading path
 
-Read `src/lib/commerce/checkout.ts`, then `src/lib/agent/genie.ts` and
-`src/lib/agent/consent.ts`. Explain cart fingerprints, expiration, single-use
-confirmation IDs, the second confirmation above ₹2,000 and why the LLM cannot
-enforce those rules alone. Then read the tests and one actual eval failure.
+Read `src/lib/commerce/checkout.ts`, then `src/lib/agent/genie.ts`,
+`consent.ts`, `constraints.ts` and `pacing.ts`. Explain the cart revision and
+fingerprint, preview expiry, single-use IDs, per-user scoping, later-turn explicit
+consent and the second confirmation above ₹2,000. Review the clarification failure
+and why provider errors must be counted rather than hidden.

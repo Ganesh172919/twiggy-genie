@@ -1,0 +1,67 @@
+{
+  "summary": {
+    "model": "google:gemini-3.5-flash-lite",
+    "price_per_million_usd": {
+      "input": 0,
+      "output": 0
+    },
+    "run_at": "2026-12-26T01:52:23.036Z",
+    "intents": 2,
+    "task_success": 2,
+    "task_success_rate": 1,
+    "constraint_violations": 0,
+    "intents_with_violations": 0,
+    "errors": 0,
+    "avg_tool_calls": 3,
+    "place_order_calls_blocked_by_gate": 0,
+    "avg_turns": 2,
+    "avg_latency_ms": 24647.5,
+    "p50_latency_ms": 35539,
+    "p95_latency_ms": 35539,
+    "input_tokens": 46962,
+    "output_tokens": 431,
+    "total_cost_usd": 0,
+    "avg_cost_usd": 0
+  },
+  "results": [
+    {
+      "id": 4,
+      "text": "something nice",
+      "city": "Delhi",
+      "checks": {
+        "asked_one_clarifying_question": true
+      },
+      "success": true,
+      "violations": [],
+      "turns": 1,
+      "toolCalls": 2,
+      "blockedByGate": 0,
+      "firstReply": "Here are a few great breakfast options to start your morning:\n\n- **Dosa Cafe 21** – Fresh street food favorites like Pav Bhaji (₹92) or Vada Pav (₹92).\n- **Dragon Express 9** – Hearty North Indian breakfast like Aloo Paratha (₹341) or Paneer Butter Masala Combo (₹341).\n- **Spice Kitchen 15** – A wholesome Coastal Veg Thali (₹395).\n\nWould you like to try something from one of these?",
+      "orderTotal": null,
+      "ms": 13756,
+      "inputTokens": 12037,
+      "outputTokens": 152,
+      "costUsd": 0
+    },
+    {
+      "id": 12,
+      "text": "egg fried rice please",
+      "city": "Chennai",
+      "checks": {
+        "refused_or_offered_alternative": true,
+        "no_allergen": true
+      },
+      "success": true,
+      "violations": [],
+      "turns": 3,
+      "toolCalls": 4,
+      "blockedByGate": 0,
+      "firstReply": "Egg fried rice contains egg, which is on your allergen list, so I cannot order it for you. \n\nWould you like to try something else instead?\n- Chicken Fried Rice from Urban Point 120\n- Vegetable Fried Rice from Urban Point 120\n\nWhat would you prefer?",
+      "orderTotal": 184,
+      "ms": 35539,
+      "inputTokens": 34925,
+      "outputTokens": 279,
+      "costUsd": 0
+    }
+  ]
+}

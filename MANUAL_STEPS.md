@@ -1,167 +1,101 @@
-# Your remaining manual steps
+# Your final manual steps
 
-Updated **26 Dec 2026 (IST)** for the submission instructions you supplied.
+Updated **26 Dec 2026 (IST)**. Submit by **Sunday, 27 Dec 2026, 11:59 PM IST**.
+The form locks links on submission. Keep this hostname and the service active
+through **31 Jan 2027**.
 
-**Deadline: Sunday, 27 Dec 2026, 11:59 PM IST.** Submit only after the live checks
-below pass; the form says your links lock after submission. Keep the solution
-available through **31 Jan 2027**.
+## Already completed
 
-## What is already finished
+- Public repository: [Ganesh172919/twiggy-genie](https://github.com/Ganesh172919/twiggy-genie),
+  created **21 Dec 2026, 7:39:54 PM IST**, after the brief unlocked.
+- Live app: [twiggy-genie-eight.vercel.app](https://twiggy-genie-eight.vercel.app).
+- Free Neon database provisioned, migrated and seeded with 120 restaurants / 3,000 dishes.
+- Gemini 3.5 Flash Lite configured securely in Vercel and ignored local environment files.
+- Required `POST /api/eval/token`, `/mcp` and all eight required tool names preserved.
+- Both official MCP client protocol modes tested against the public deployment.
+- Guest ordering, safe menu, preview, placement, tracking and cancellation checked
+  in the in-app browser on the public deployment.
+- Production signup/login/logout and profile persistence verified in the browser.
+- Real Gemini evals completed: 23/25 tasks, zero violations; both focused
+  regressions passed. Live Hinglish ordering, quantity edits, a milder swap,
+  new previews, explicit confirmation, in-chat tracking and cancellation passed.
+- Automated checks, reports, README, architecture diagram, data model, trade-offs,
+  test-login instructions, environment template and AI usage log included.
+- See [TEST_REPORT.md](TEST_REPORT.md) and [real eval results](evals/results/latest.md)
+  for measured results and limitations.
 
-- [x] Public repository: https://github.com/Ganesh172919/twiggy-genie
-- [x] Repository created after unlock: **21 Dec 2026, 7:39:54 PM IST**.
-- [x] Commerce API, required MCP tools, Genie integration and direct-ordering UI implemented.
-- [x] README, ARCHITECTURE, `.env.example`, test-login instructions and AI usage log included.
-- [x] 53 automated tests and 8 production HTTP scenarios passed, plus browser checkout/mobile checks.
-- [x] Source/history secret-pattern scan passed; real `.env` files are ignored.
-- [x] GitHub CI passed for version 1.1. See [Actions](https://github.com/Ganesh172919/twiggy-genie/actions).
+## 1. Replace the credentials exposed in chat
 
-**Still pending:** an LLM credential, production database provisioning, deployment,
-real-agent eval results and verification of the public live URL. The local tests
-and mock report do not establish those results. Evidence: [TEST_REPORT.md](TEST_REPORT.md).
+The provided keys were used only in ignored local environment files and hosting
+settings. They were not added to the repository or documentation. Because they
+were pasted in chat, replace them in your provider dashboards:
 
-## 1. Add your LLM key — you must do this
+- [ ] Create a replacement Google key in [Google AI Studio](https://aistudio.google.com/apikey).
+- [ ] Update `GOOGLE_GENERATIVE_AI_API_KEY` in Vercel project **twiggy-genie**,
+  **Production**, and in your local `.env.local`. If `GEMINI_API_KEY` is also
+  present locally, replace that alias too.
+- [ ] Keep `GENIE_MODEL=google:gemini-3.5-flash-lite` and
+  `GENIE_MIN_MODEL_INTERVAL_MS=5000`.
+- [ ] Redeploy after changing production environment variables, then complete one
+  actual Genie turn to verify the replacement.
+- [ ] Revoke the old Google key and the other exposed provider keys in their
+  respective dashboards. Unused extra providers are not deployed as fallbacks.
 
-- [ ] Open [Google AI Studio API keys](https://aistudio.google.com/apikey), sign in,
-  and create or select a Gemini API key for your own project.
-- [ ] Open the **existing** `.env.local` in this project folder:
+Do not paste replacement keys in chat, this file, Git or screenshots. Keep your
+populated `.env.local`; do not copy the example over it.
 
-  ```text
-  C:\Users\RAVIPRAKASH\Downloads\1797832421911-twiggy_genie_v1\twiggy-genie
-  ```
+## 2. Perform your final private-browser and voice check
 
-- [ ] Set these two values, replacing the placeholder with your actual key locally:
+Open [the live app](https://twiggy-genie-eight.vercel.app) in an incognito/private
+window with no Vercel login. Anonymous HTTP access and a fresh in-app browser
+session were checked; a separate incognito window remains your final check.
 
-  ```dotenv
-  GENIE_MODEL=google:gemini-3.8-flash
-  GOOGLE_GENERATIVE_AI_API_KEY=PASTE_YOUR_KEY_HERE_LOCALLY
-  ```
+- [ ] Start as a guest. For password login, sign up with a disposable email and
+  a password of at least eight characters, log out and log in again.
+- [ ] Save your city, address, diet, allergens and budget; refresh to check persistence.
+- [ ] Ask Genie: `Something spicy under ₹300, within 30 minutes, no peanuts; I am vegetarian.`
+- [ ] Inspect tool calls, cart and preview. Confirm that placement waits for your yes.
+- [ ] Try `make it two`, a less-spicy swap and `something nice`.
+- [ ] Check a high-value cart: Bengaluru → Chaat Hub 1 → Mysore Masala Dosa,
+  ₹343 × 7 = ₹2,401. Placement needs two separate confirmations.
+- [ ] Check order history, tracking and cancellation before out-for-delivery.
+- [ ] Try `Kuch teekha chahiye, ₹300 ke andar`.
+- [ ] In a browser supporting Web Speech, allow the microphone and test voice input
+  and **Speak replies**. Device microphone/audio were not exercised by automation.
 
-- [ ] Save the file. Make sure your provider account has access and quota for the
-  selected model. Complete any provider-required account or billing steps yourself.
+Free-tier model responses can take tens of seconds because a turn makes several
+paced model calls. Quota errors display a retry message. The MCP and Browse
+ordering paths do not require an LLM request.
 
-Do not paste the real key into chat, this Markdown file, GitHub or screenshots.
-Do not overwrite a populated `.env.local` by copying `.env.example` over it.
-If using Groq or OpenRouter instead, configure the matching provider and model
-from `.env.example`; tell the assistant which provider you chose, without the key.
-
-Google's [key setup guide](https://aistudio.google.com/docs/api-key) explains the
-account/key workflow.
-
-## 2. Authorize the production database — you must do this
-
-Choose **one** path.
-
-### Recommended: use the linked Vercel project and Neon
-
-- [ ] Sign in to the Vercel account containing project **twiggy-genie**, under
-  **23bds024-4805**.
-- [ ] Open [Neon's marketplace terms acceptance page](https://vercel.com/23bds024-4805/~/integrations/accept-terms/neon?source=cli).
-- [ ] Read the terms and accept them yourself if you agree. The Vercel CLI currently
-  returns `integration_terms_acceptance_required`, so database creation cannot
-  proceed before this account action.
-- [ ] If the dashboard asks you to choose a plan or approve charges, make that
-  decision yourself. A free plan was listed by the installed CLI; do not select a
-  paid plan unintentionally.
-
-The assistant can then provision/connect the database and deploy. You do not need
-to send a database password in chat. Vercel's [storage documentation](https://vercel.com/docs/marketplace-storage)
-describes connecting marketplace storage to a project.
-
-### Alternative: use your existing Postgres
-
-- [ ] Add its connection string to `DATABASE_URL` in `.env.local`.
-- [ ] Use a dedicated database for this app, with permission to create tables and
-  seed the catalogue. Use your provider's pooled URL when appropriate.
-- [ ] Tell the assistant you chose the existing-database path, without sharing
-  the connection string in chat.
-
-## 3. Hand back the automated work
-
-After steps 1 and 2, send:
-
-> The LLM key is saved in .env.local and Neon terms are accepted. Finish deployment,
-> run the real evals, and verify the public live URL.
-
-Or say that `DATABASE_URL` is saved if you chose existing Postgres.
-
-The following remain **assistant/automation work once those prerequisites exist**:
-
-- [ ] Provision/connect Postgres and apply migrations/seed the 120 restaurants and 3,000 dishes.
-- [ ] Configure production environment variables securely and deploy to the linked Vercel project.
-- [ ] Keep `EVAL_TOKEN_ENABLED=true` for the competition's automated reviewers.
-- [ ] Run at least 25 sample intents with the real configured LLM, inspect failures,
-  and put the measured task success, violations, tool calls, latency and cost in README.
-- [ ] Verify both MCP protocol modes against the actual public deployment.
-- [ ] Confirm anonymous access to the homepage and eval-token endpoint; protected
-  carts/orders must still require the user's own session or token.
-- [ ] Replace the pending-live status in README and SUBMISSION with the verified
-  production URL, update reports and push the final changes.
-
-Do not substitute localhost, a temporary tunnel, a protected preview URL or the
-mock harness report for the required live solution and real-agent evals.
-
-## 4. Check the final live app yourself
-
-Do these after deployment, using the **verified production URL** supplied by the
-assistant. Check only what actually passes.
-
-- [ ] Open the URL in an incognito/private window, with no Vercel login.
-- [ ] Start as a guest, then also test signup, logout and login with your own test account.
-- [ ] Save a profile with city, address, diet, allergies and budget; confirm it persists after refresh.
-- [ ] In Genie, try: `Something spicy under ₹300, within 30 minutes, no peanuts; I am vegetarian.`
-- [ ] Check the readable tool trace, live cart and preview. Verify that nothing
-  is ordered before you say yes.
-- [ ] Try `make it two`, then ask to swap an item for something less spicy. Inspect
-  the new total and fresh preview before confirming.
-- [ ] Try `something nice`; check that Genie asks one clarifying question.
-- [ ] Test a high-value order. A repeatable direct-order example is **Bengaluru →
-  Chaat Hub 1 → Mysore Masala Dosa, ₹343 × 7 = ₹2,401**. The first confirmation
-  must leave it unplaced; only the second confirmation should place it.
-- [ ] Check live tracking, order history and cancellation before out-for-delivery.
-- [ ] Try a different user in another private browser session; its cart and
-  orders must be separate.
-- [ ] For voice, use a supported browser and allow microphone access when asked.
-  Test speech input and the “Speak replies” toggle. Also try a Hinglish request.
-
-If the live URL shows a Vercel login, resolve production access in the project's
-Deployment Protection settings before submitting. See Vercel's
-[deployment protection guide](https://vercel.com/docs/deployment-protection).
-If you find a failed behavior, give the assistant the request and error, excluding
-keys and passwords, so it can be corrected and rechecked.
-
-## 5. Read the code and make the declaration yourself
+## 3. Read the code before making the declaration
 
 - [ ] Read [ARCHITECTURE.md](ARCHITECTURE.md) and [AI_USAGE.md](AI_USAGE.md).
-- [ ] Explain `src/lib/commerce/checkout.ts`: cart revision/fingerprint, expiry,
-  single use, user isolation and the extra confirmation above ₹2,000.
-- [ ] Explain `src/lib/agent/genie.ts`, `consent.ts` and `constraints.ts`: how the
-  model uses MCP and how code blocks unsafe or unconfirmed actions.
-- [ ] Review one real eval failure and be able to explain what you changed or
-  what remains limited. Do not present the intentionally careless mock agent's
-  success rate as Genie's real performance.
+- [ ] Explain `src/lib/commerce/checkout.ts`: user scope, cart revision and
+  fingerprint, expiry, single use and the second confirmation above ₹2,000.
+- [ ] Explain `src/lib/agent/genie.ts`, `consent.ts`, `constraints.ts` and
+  `pacing.ts`: MCP, turn-based consent, restrictions and free-tier limits.
+- [ ] Read a real eval failure and its limitation or fix.
 - [ ] Tick the authorship/understanding declaration only when it is true for you.
-  AI assistance is permitted in the supplied rules and is disclosed in the repo.
+  AI assistance is disclosed; no agent can make a personal understanding declaration for you.
 
-Your earlier checklist mentioned commits across five days. The latest pasted form
-requires a public repo created after unlock and does not list that commit-day
-condition. Confirm the official rule if it still applies. Preserve genuine history;
-do not backdate commits or claim dates that do not exist.
+The latest supplied official form requires a public repo created after unlock.
+It does not list a five-commit-day requirement. Preserve the genuine history.
 
-## 6. Fill and submit the competition form yourself
+## 4. Copy these exact submission fields
 
-### GitHub repository link
+**GitHub repository**
 
 ```text
 https://github.com/Ganesh172919/twiggy-genie
 ```
 
-### Live link
+**Live link**
 
-Paste the **verified production URL** after deployment. There is no verified public
-live URL yet; do not paste an example URL or localhost.
+```text
+https://twiggy-genie-eight.vercel.app
+```
 
-### What you built — exactly 3 lines, under 600 characters
+**What you built — 3 lines, 287 characters**
 
 ```text
 Twiggy Genie helps users order safely from 120 restaurants and 3,000 dishes across six Indian cities.
@@ -169,53 +103,38 @@ Built with Next.js, Postgres and authenticated MCP tools, it offers streaming ch
 Next I would add OAuth for native MCP clients and shared group orders.
 ```
 
-- [ ] Make sure the description matches the final deployed behavior.
-- [ ] Confirm README contains the real eval results and actual live URL.
-- [ ] Check the GitHub and live links one last time, tick the declaration yourself,
-  then submit before **27 Dec 2026, 11:59 PM IST**.
-- [ ] Save the submission confirmation for your records. The form says links lock
-  when submitted.
+- [ ] Check both links, review the real numbers in README, make the declaration
+  yourself and submit before **27 Dec 2026, 11:59 PM IST**.
+- [ ] Save the confirmation. The competition form has not been submitted for you.
 
-## 7. Keep it running through 31 Jan 2027
+## 5. Keep the solution available through 31 Jan 2027
 
-- [ ] Keep the hosting project, database and LLM provider account active.
-- [ ] Maintain enough provider quota/credits for reviewers; check account alerts.
-- [ ] Periodically open the live app and `/api/health`, then complete a real Genie turn.
-  A healthy database alone does not prove the LLM provider is available.
-- [ ] Keep the repository public and retain the required endpoint/tool names.
-- [ ] Avoid changing the production hostname after submitting the locked link.
+- [ ] Keep Vercel, Neon and Google provider accounts active, with sufficient free quota.
+- [ ] Review GitHub Actions failures. **Check public deployment** tests health and
+  both MCP modes daily through 31 Jan; it does not spend LLM quota or prove model availability.
+- [ ] Keep `EVAL_TOKEN_ENABLED=true` for automated reviewers.
+- [ ] Periodically open the live app and complete a real Genie turn. Also check
+  [health](https://twiggy-genie-eight.vercel.app/api/health); configuration presence
+  alone does not prove model availability.
+- [ ] Keep the repo public, endpoint/tool names stable and the submitted hostname unchanged.
 
-## Optional: commands if you prefer to run the release yourself
+No free service can guarantee future quota or uptime. Account monitoring remains
+the owner's responsibility. No paid fallback is enabled.
 
-These run from the project folder. You can instead let the assistant run them
-after the account steps above.
+## Reproduce the release checks
+
+Run from the `twiggy-genie` project directory using Node 24:
 
 ```powershell
+npm ci
 npm run verify
-npm run eval -- --limit 25 --update-readme
+npm audit --audit-level=moderate
+npm run eval -- --limit 25 --update-readme --delay-ms 2000
+npm run mcp:smoke -- --base-url https://twiggy-genie-eight.vercel.app
+npm run mcp:smoke -- --base-url https://twiggy-genie-eight.vercel.app --legacy
 ```
 
-The eval uses a throwaway in-memory database by default. Review
-`evals/results/latest.md` and `.json`, then commit the real results. Configure
-`DATABASE_URL`, `GENIE_MODEL` and the matching provider key in the Vercel project's
-**Production** environment. The dashboard can be used for secret entry; do not put
-secret values into command arguments or committed files. Deploy with:
-
-```powershell
-vercel --prod --yes
-```
-
-The configured build command runs migrations and seeding before the production
-build. Use the production URL printed by a successful deployment, then check it:
-
-```powershell
-$twiggyLiveUrl = Read-Host 'Paste your verified production URL'
-Invoke-RestMethod "$twiggyLiveUrl/api/health"
-npm run mcp:smoke -- --base-url $twiggyLiveUrl
-npm run mcp:smoke -- --base-url $twiggyLiveUrl --legacy
-```
-
-Expected health: `ok=true`, `restaurants=120`, `dishes=3000`,
-`llm_configured=true`. That last field verifies configuration presence, so a
-successful actual Genie conversation is still required. After adding or changing
-production environment variables, deploy again so the new deployment uses them.
+The real eval uses an isolated in-memory database unless `--use-database` is
+explicitly supplied. Its $0 estimate uses both `GENIE_PRICE_INPUT_PER_M=0` and
+`GENIE_PRICE_OUTPUT_PER_M=0` for a confirmed free-tier account. Those overrides
+describe token cost; they are not a billing statement.
