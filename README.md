@@ -10,6 +10,7 @@ This repo contains three pieces that share one codebase and one database:
 
 - Live app: [twiggy-genie-eight.vercel.app](https://twiggy-genie-eight.vercel.app)
 - Public repository: [Ganesh172919/twiggy-genie](https://github.com/Ganesh172919/twiggy-genie)
+- Complete setup, operation and handover guide: [DOCUMENTATION.md](DOCUMENTATION.md)
 - Verified production MCP endpoint: `https://twiggy-genie-eight.vercel.app/mcp`
 - Design notes: [ARCHITECTURE.md](ARCHITECTURE.md)
 - AI assistance log: [AI_USAGE.md](AI_USAGE.md)
