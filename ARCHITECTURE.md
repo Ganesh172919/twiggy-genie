@@ -26,7 +26,8 @@ flowchart LR
   DB[("Postgres<br/>Neon, or PGlite locally")]
 
   UI -- "UI message stream" --> CHAT
-  CHAT <--> LLM
+  CHAT <-->|"specific or later-turn requests"| LLM
+  CHAT -- "vague first turn, empty cart" --> ASK["one deterministic question<br/>zero model tokens or cart actions"]
   CHAT --> GATE --> MCPC --> H
   C -- "Streamable HTTP + Bearer" --> MCPR --> H
   H --> SVC
@@ -159,6 +160,15 @@ The model is the component most exposed to manipulation: restaurant text in this
 The id proves a preview existed; it cannot prove a human said yes. That is why Genie adds the turn-based consent gate, and why the ₹2,000 rule forces an extra round trip even for third-party clients.
 
 ### How Genie decides to ask or act
+
+`src/lib/agent/clarification.ts` handles a conservative subset in code: common
+initial vague hunger requests and unresolved references, only when there is no
+conversation history or cart item. It returns one time-appropriate question via
+the same AI SDK stream interface, with model ID `policy:clarification` and zero
+provider usage. It does not classify arbitrary requests or replace the model for
+named foods, specific cravings, saved carts or later edits. Evaluation reports
+record the models used and count these policy decisions separately. This was
+added after a live provider reply still used two questions despite prompt tuning.
 
 The rule in the instructions is: **act if there is something to eat in the request, ask one question if there isn't, or if acting would be unsafe or a guess.**
 

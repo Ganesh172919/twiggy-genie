@@ -26,6 +26,22 @@ tracking and cancellation. A daily public health/MCP workflow was added through
 The owner must replace exposed keys, review the code/results and perform the
 remaining personal checks in MANUAL_STEPS.md.
 
+Later on 26 Dec, Codex used all 21 supplied keys in read-only authentication checks
+against six providers, saved only redacted status reports, and tested the OpenRouter
+free route on one real ordering intent. That probe timed out without completing a
+tool call, so the production provider remains Gemini. An explicit per-turn eval
+timeout was added to prevent stalled runs. Codex reviewed Vercel's dashboard and
+the Neon setup email in the in-app browser; the contest portal requires the owner's
+registered phone/OTP before submission. No new Vercel login method was connected.
+The local app was started and its browser check exposed incorrect HTTPS examples
+on `127.0.0.1`. The home/profile origin builder was corrected and production HTTP
+regressions added for loopback HTTP and forwarded HTTPS connection examples.
+When the local browser reproduced two clarification questions despite prompt
+tuning, a conservative first-turn clarification policy was added. It makes no
+provider call or cart change and is explicitly labelled `policy:clarification`
+in eval evidence. Specific food orders and later edits still use the LLM/MCP loop.
+Tests check the boundary and the streamed policy with network access disabled.
+
 Genie itself calls the configured LLM through AI SDK. Its live tool calls are visible
 in chat. Evaluation reports identify the actual model; scripted harness tests are
 labelled mock and must not be presented as real LLM results.

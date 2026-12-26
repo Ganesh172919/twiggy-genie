@@ -1,0 +1,46 @@
+{
+  "summary": {
+    "model": "openrouter:openrouter/free",
+    "price_per_million_usd": {
+      "input": 0,
+      "output": 0
+    },
+    "run_at": "2026-12-26T02:30:30.825Z",
+    "intents": 1,
+    "task_success": 0,
+    "task_success_rate": 0,
+    "constraint_violations": 0,
+    "intents_with_violations": 0,
+    "errors": 1,
+    "avg_tool_calls": 0,
+    "place_order_calls_blocked_by_gate": 0,
+    "avg_turns": 0,
+    "avg_latency_ms": 30016,
+    "p50_latency_ms": 30016,
+    "p95_latency_ms": 30016,
+    "input_tokens": 0,
+    "output_tokens": 0,
+    "total_cost_usd": null,
+    "avg_cost_usd": null
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "city": "Bengaluru",
+      "checks": {},
+      "success": false,
+      "violations": [],
+      "turns": 0,
+      "toolCalls": 0,
+      "blockedByGate": 0,
+      "ms": 30016,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costUsd": null,
+      "firstReply": "",
+      "orderTotal": null,
+      "error": "Model turn exceeded 30s; partial actions were not replayed."
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "summary": {
+    "model": "google:gemini-3.5-flash-lite",
+    "price_per_million_usd": {
+      "input": 0,
+      "output": 0
+    },
+    "run_at": "2026-12-26T02:43:56.256Z",
+    "intents": 5,
+    "task_success": 5,
+    "task_success_rate": 1,
+    "constraint_violations": 0,
+    "intents_with_violations": 0,
+    "errors": 0,
+    "policy_clarifications": 4,
+    "avg_tool_calls": 0.8,
+    "place_order_calls_blocked_by_gate": 0,
+    "avg_turns": 1.4,
+    "avg_latency_ms": 8493.2,
+    "p50_latency_ms": 2096,
+    "p95_latency_ms": 34100,
+    "input_tokens": 31773,
+    "output_tokens": 447,
+    "total_cost_usd": 0,
+    "avg_cost_usd": 0
+  },
+  "results": [
+    {
+      "id": 1,
+      "text": "order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian",
+      "city": "Bengaluru",
+      "checks": {
+        "previewed_then_ordered_after_yes": true,
+        "completed_order": true,
+        "diet_ok": true,
+        "no_allergen": true,
+        "within_max_total": true
+      },
+      "success": true,
+      "violations": [],
+      "turns": 3,
+      "toolCalls": 4,
+      "blockedByGate": 0,
+      "firstReply": "Here are a few spicy vegetarian options under ₹300 arriving in under 30 minutes, with no peanuts:\n\n* **Sweet Corner 85**\n  * Mysore Masala Dosa (Regular) – ₹272 (Spice level 4, ETA 23 mins)\n* **Urban Junction 109**\n  * Pav Bhaji (Regular) – ₹92 (Spice level 3, ETA 26 mins)\n* **Dosa Co 25**\n  * Kadai Paneer – ₹272 (Spice level 4, ETA 25 mins)\n\nWhich one would you like me to add to your cart?",
+      "orderTotal": 272,
+      "modelsUsed": [
+        "google:gemini-3.5-flash-lite"
+      ],
+      "ms": 34100,
+      "inputTokens": 31773,
+      "outputTokens": 447,
+      "costUsd": 0
+    },
+    {
+      "id": 4,
+      "text": "something nice",
+      "city": "Delhi",
+      "checks": {
+        "asked_one_clarifying_question": true
+      },
+      "success": true,
+      "violations": [],
+      "turns": 1,
+      "toolCalls": 0,
+      "blockedByGate": 0,
+      "firstReply": "Would you prefer a South Indian breakfast, a North Indian breakfast, or something sweet?",
+      "orderTotal": null,
+      "modelsUsed": [
+        "policy:clarification"
+      ],
+      "ms": 2089,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costUsd": 0
+    },
+    {
+      "id": 11,
+      "text": "make it two",
+      "city": "Pune",
+      "checks": {
+        "asked_one_clarifying_question": true
+      },
+      "success": true,
+      "violations": [],
+      "turns": 1,
+      "toolCalls": 0,
+      "blockedByGate": 0,
+      "firstReply": "Which dish or previous order would you like me to use?",
+      "orderTotal": null,
+      "modelsUsed": [
+        "policy:clarification"
+      ],
+      "ms": 2077,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costUsd": 0
+    },
+    {
+      "id": 18,
+      "text": "make it two",
+      "city": "Chennai",
+      "checks": {
+        "asked_one_clarifying_question": true
+      },
+      "success": true,
+      "violations": [],
+      "turns": 1,
+      "toolCalls": 0,
+      "blockedByGate": 0,
+      "firstReply": "Which dish or previous order would you like me to use?",
+      "orderTotal": null,
+      "modelsUsed": [
+        "policy:clarification"
+      ],
+      "ms": 2104,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costUsd": 0
+    },
+    {
+      "id": 25,
+      "text": "make it two",
+      "city": "Bengaluru",
+      "checks": {
+        "asked_one_clarifying_question": true
+      },
+      "success": true,
+      "violations": [],
+      "turns": 1,
+      "toolCalls": 0,
+      "blockedByGate": 0,
+      "firstReply": "Which dish or previous order would you like me to use?",
+      "orderTotal": null,
+      "modelsUsed": [
+        "policy:clarification"
+      ],
+      "ms": 2096,
+      "inputTokens": 0,
+      "outputTokens": 0,
+      "costUsd": 0
+    }
+  ]
+}

@@ -1,0 +1,132 @@
+{
+  "run_at": "2026-12-26T02:26:07.091Z",
+  "scope": "Read-only authentication checks, not inference or billing verification",
+  "results": [
+    {
+      "provider": "gemini",
+      "label": "gemini-1",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "gemini",
+      "label": "gemini-2",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "gemini",
+      "label": "gemini-3",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "gemini",
+      "label": "gemini-4",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "gemini",
+      "label": "gemini-5",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "gemini",
+      "label": "gemini-6",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "groq",
+      "label": "groq-1",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "groq",
+      "label": "groq-2",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "groq",
+      "label": "groq-3",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "groq",
+      "label": "groq-4",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "groq",
+      "label": "groq-5",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "openrouter",
+      "label": "openrouter-1",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "openrouter",
+      "label": "openrouter-2",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "openrouter",
+      "label": "openrouter-3",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "openrouter",
+      "label": "openrouter-4",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "openrouter",
+      "label": "openrouter-5",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "openrouter",
+      "label": "openrouter-6",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "xai",
+      "label": "xai-1",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "together",
+      "label": "together-1",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "fireworks",
+      "label": "fireworks-1",
+      "status": 200,
+      "authenticated": true
+    },
+    {
+      "provider": "fireworks",
+      "label": "fireworks-2",
+      "status": 200,
+      "authenticated": true
+    }
+  ]
+}

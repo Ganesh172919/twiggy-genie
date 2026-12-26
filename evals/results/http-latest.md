@@ -1,6 +1,6 @@
 # Production HTTP regression report
 
-2026-12-26T01:42:20.748Z · 8/8 scenarios passed · 16.1 seconds.
+2026-12-26T02:46:16.068Z · 8/8 scenarios passed · 32.5 seconds.
 
 isolated production server, no live LLM.
 

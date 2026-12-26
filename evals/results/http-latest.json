@@ -1,49 +1,49 @@
 {
-  "run_at": "2026-12-26T01:42:20.748Z",
+  "run_at": "2026-12-26T02:46:16.068Z",
   "mode": "isolated production server, no live LLM",
   "passed": 8,
   "total": 8,
-  "ms": 16117,
+  "ms": 32472,
   "results": [
     {
       "name": "Seeded health, anonymous access and protected pages",
       "passed": true,
-      "ms": 695
+      "ms": 1427
     },
     {
       "name": "Signup, duplicate rejection, login, profile, token revocation and logout",
       "passed": true,
-      "ms": 918
+      "ms": 1688
     },
     {
       "name": "Guest profile, search filters, safe menu and input validation",
       "passed": true,
-      "ms": 148
+      "ms": 250
     },
     {
       "name": "Cart safety, edits, restored-cart invalidation and explicit restaurant switch",
       "passed": true,
-      "ms": 296
+      "ms": 574
     },
     {
       "name": "Preview, high-value second confirmation, SSE, cancellation and cross-user isolation",
       "passed": true,
-      "ms": 307
+      "ms": 1022
     },
     {
       "name": "Live simulator reaches delivered and prevents late cancellation",
       "passed": true,
-      "ms": 3626
+      "ms": 3723
     },
     {
       "name": "Eval contract and official MCP client in both protocol modes",
       "passed": true,
-      "ms": 792
+      "ms": 2232
     },
     {
       "name": "Chat missing-key stream and cross-site auth protection",
       "passed": true,
-      "ms": 137
+      "ms": 362
     }
   ]
 }

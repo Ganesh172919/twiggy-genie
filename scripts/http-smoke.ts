@@ -115,6 +115,10 @@ async function main() {
     assert.equal(data.restaurants, 120);
     assert.equal(data.dishes, 3000);
     assert.equal(data.llm_configured, false);
+    const home = await fetch(base);
+    assert.ok((await home.text()).replace(/<!--[\s\S]*?-->/g, '').includes(`${base}/mcp`), 'Loopback MCP examples must use HTTP.');
+    const proxiedHome = await fetch(base, { headers: { 'x-forwarded-host': 'twiggy.example', 'x-forwarded-proto': 'https' } });
+    assert.ok((await proxiedHome.text()).replace(/<!--[\s\S]*?-->/g, '').includes('https://twiggy.example/mcp'), 'Proxy MCP examples must honor HTTPS.');
     await request('/api/cart', { status: 401 });
     for (const route of ['/chat', '/restaurants', '/profile', '/orders']) {
       const r = await fetch(base + route, { redirect: 'manual' });
@@ -144,6 +148,8 @@ async function main() {
     cookie = cookieOf((await post('/api/auth/login', { email, password: body.password }, '')).response);
     const profile = await request('/api/me', { method: 'PATCH', body: { budget: 650 }, cookie });
     assert.equal(profile.data.profile.default_budget, 650);
+    const profilePage = await fetch(base + '/profile', { headers: { cookie } });
+    assert.ok((await profilePage.text()).includes(`${base}/mcp`), 'Profile MCP connection must use the loopback origin.');
     const minted = await post('/api/tokens', { label: 'HTTP smoke' }, cookie, 201);
     const token = minted.data.token;
     await request('/api/me', { token });

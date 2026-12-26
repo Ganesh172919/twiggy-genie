@@ -11,6 +11,10 @@ through **31 Jan 2027**.
 - Live app: [twiggy-genie-eight.vercel.app](https://twiggy-genie-eight.vercel.app).
 - Free Neon database provisioned, migrated and seeded with 120 restaurants / 3,000 dishes.
 - Gemini 3.5 Flash Lite configured securely in Vercel and ignored local environment files.
+- All 21 supplied API keys checked against protected provider metadata/identity
+  endpoints. See the redacted [credential report](evals/results/provider-auth-latest.md).
+  This is authentication evidence, not free inference quota verification. The
+  OpenRouter free-route ordering probe timed out and was not enabled as a fallback.
 - Required `POST /api/eval/token`, `/mcp` and all eight required tool names preserved.
 - Both official MCP client protocol modes tested against the public deployment.
 - Guest ordering, safe menu, preview, placement, tracking and cancellation checked
@@ -40,6 +44,7 @@ were pasted in chat, replace them in your provider dashboards:
   actual Genie turn to verify the replacement.
 - [ ] Revoke the old Google key and the other exposed provider keys in their
   respective dashboards. Unused extra providers are not deployed as fallbacks.
+- [ ] Remove or update the ignored `.data/provider-keys.json` inventory after rotation.
 
 Do not paste replacement keys in chat, this file, Git or screenshots. Keep your
 populated `.env.local`; do not copy the example over it.
@@ -74,6 +79,9 @@ ordering paths do not require an LLM request.
   fingerprint, expiry, single use and the second confirmation above ₹2,000.
 - [ ] Explain `src/lib/agent/genie.ts`, `consent.ts`, `constraints.ts` and
   `pacing.ts`: MCP, turn-based consent, restrictions and free-tier limits.
+- [ ] Explain `src/lib/agent/clarification.ts`: why a conservative first-turn
+  policy asks one question without a model request, its boundaries, and why evals
+  label that policy separately from actual LLM generation.
 - [ ] Read a real eval failure and its limitation or fix.
 - [ ] Tick the authorship/understanding declaration only when it is true for you.
   AI assistance is disclosed; no agent can make a personal understanding declaration for you.
@@ -82,6 +90,12 @@ The latest supplied official form requires a public repo created after unlock.
 It does not list a five-commit-day requirement. Preserve the genuine history.
 
 ## 4. Copy these exact submission fields
+
+Official sign-in: [India AI Open](https://indiaaiopen.acciojob.com/auth/?redirectTo=%2Faiopen%2Fabout).
+The portal uses your registered mobile number and OTP. Your session is now signed
+in, and all three submission fields have been filled and validated (287/600
+characters). The personal declaration remains unchecked pending your confirmation.
+No competition submission has been sent.
 
 **GitHub repository**
 
@@ -123,6 +137,11 @@ the owner's responsibility. No paid fallback is enabled.
 
 ## Reproduce the release checks
 
+The local app is running at [127.0.0.1:3000](http://127.0.0.1:3000). Its current
+configuration comes from `.env.local`. If that process or the computer stops,
+run `npm run dev` from the project directory. Use the public Vercel URL, not this
+local address, in the competition form.
+
 Run from the `twiggy-genie` project directory using Node 24:
 
 ```powershell
@@ -138,3 +157,7 @@ The real eval uses an isolated in-memory database unless `--use-database` is
 explicitly supplied. Its $0 estimate uses both `GENIE_PRICE_INPUT_PER_M=0` and
 `GENIE_PRICE_OUTPUT_PER_M=0` for a confirmed free-tier account. Those overrides
 describe token cost; they are not a billing statement.
+
+The application is a commerce simulator from the brief. Actual food purchasing,
+restaurant fulfilment, payment capture and courier dispatch require real partner
+integrations. Those services must not be represented as active in your walkthrough.

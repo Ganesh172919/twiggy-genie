@@ -25,9 +25,9 @@ Built with Next.js, Postgres and authenticated MCP tools, it offers streaming ch
 Next I would add OAuth for native MCP clients and shared group orders.
 ```
 
-## Verification status — 26 Dec 2026, version 1.2
+## Verification status — 26 Dec 2026, version 1.2.1
 
-- 55 automated tests in seven files; typecheck and production build passed.
+- 59 automated tests in eight files; typecheck and production build passed.
 - 8/8 actual production HTTP regression scenarios; zero known dependency
   vulnerabilities. Common secret patterns found none in source/reachable history.
 - Real Neon migration/seed: 120 restaurants, 3,000 dishes.
@@ -43,8 +43,15 @@ Next I would add OAuth for native MCP clients and shared group orders.
   temporary provider error. Both focused regressions passed. See
   [eval report](evals/results/latest.md), [regressions](evals/results/regression-latest.md)
   and README.
+- Version 1.2.1 adds a disclosed first-turn clarification policy. Its focused
+  regression passed 5/5 (one real Gemini order, four policy clarifications),
+  separately from the original 25-intent baseline.
   Failures remain visible; mock results are separate.
 - Detailed coverage and limits: [TEST_REPORT.md](TEST_REPORT.md).
+- All 21 supplied provider keys passed read-only authentication checks. The
+  OpenRouter free-route generation probe timed out and is not an active fallback.
+  Gemini remains the tested production model. Real food fulfilment/payment remain
+  simulated as required by the brief.
 
 ## Before submitting and throughout review
 

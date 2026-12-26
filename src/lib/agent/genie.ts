@@ -27,6 +27,7 @@ import { statedConstraints } from './constraints';
 import { statedPriceLimit } from './limits';
 import { resolveModel } from './model';
 import { buildInstructions } from './prompt';
+import { clarificationModel, initialClarification } from './clarification';
 
 export interface ToolTraceEntry {
   tool: string;
@@ -158,7 +159,7 @@ export async function startGenieTurn(options: GenieTurnOptions): Promise<GenieTu
   const db = await getDb();
   const now = options.now ?? new Date();
   const user = await loadUserContext(db, options.userId);
-  const choice = options.model
+  let choice: { model: LanguageModel; spec: string } = options.model
     ? { model: options.model, spec: options.modelSpec ?? 'custom:model' }
     : resolveModel(options.modelSpec);
   const [usuals, cart, catalog, [active]] = await Promise.all([
@@ -177,6 +178,15 @@ export async function startGenieTurn(options: GenieTurnOptions): Promise<GenieTu
       .orderBy(desc(orders.placedAt))
       .limit(1),
   ]);
+
+  if (!options.model) {
+    const question = initialClarification(latestUserText(options.messages), {
+      initialTurn: options.messages.length === 1,
+      emptyCart: cart.items.length === 0,
+      now,
+    });
+    if (question) choice = { model: clarificationModel(question), spec: 'policy:clarification' };
+  }
 
   const client = await connectInProcessMcp(user.userId);
   const { tools: mcpTools } = await client.listTools();

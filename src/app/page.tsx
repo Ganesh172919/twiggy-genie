@@ -3,14 +3,14 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { GuestStart } from '@/components/AuthForms';
 import { getSessionUser } from '@/lib/session';
+import { pageOrigin } from '@/lib/origin';
 
 export const dynamic = 'force-dynamic';
 
 export default async function Home() {
   if (await getSessionUser()) redirect('/chat');
   const h = await headers();
-  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000';
-  const origin = `${host.startsWith('localhost') ? 'http' : 'https'}://${host}`;
+  const origin = pageOrigin(h);
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-10">

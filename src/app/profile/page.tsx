@@ -7,6 +7,7 @@ import { listApiTokens } from '@/lib/auth/tokens';
 import { profileView } from '@/lib/commerce/profile';
 import { getDb } from '@/lib/db/client';
 import { getSessionUser } from '@/lib/session';
+import { pageOrigin } from '@/lib/origin';
 
 export const dynamic = 'force-dynamic';
 
@@ -16,8 +17,7 @@ export default async function ProfilePage() {
   const db = await getDb();
   const tokens = await listApiTokens(db, user.userId);
   const h = await headers();
-  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost:3000';
-  const mcpUrl = `${host.startsWith('localhost') ? 'http' : 'https'}://${host}/mcp`;
+  const mcpUrl = `${pageOrigin(h)}/mcp`;
   const profile = profileView(user);
 
   return (

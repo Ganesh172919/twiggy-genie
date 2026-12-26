@@ -19,6 +19,25 @@ This repo contains three pieces that share one codebase and one database:
 
 ## Version 1.2 upgrade
 
+Version **1.2.1** adds read-only provider diagnostics (
+`npm run providers:check -- --write-report`) and a bounded real-eval turn timeout
+(120 seconds by default, configurable with `--turn-timeout-ms`). All **21 supplied
+credentials across six providers** passed protected metadata/identity requests;
+see [the redacted provider report](evals/results/provider-auth-latest.md).
+These checks do not prove generation quota or pricing. The separate
+[OpenRouter free-route smoke test](evals/results/openrouter-smoke-latest.md)
+timed out after 30 seconds without a completed tool call, so it is not an enabled
+fallback. The tested Gemini model remains the production provider.
+An initial-turn clarification policy now handles common vague hunger requests
+and unresolved references when the cart is empty. It emits exactly one question
+without a provider call or cart mutation. Specific cravings, named foods, saved
+carts and later edits go through the regular LLM/MCP path. Other ambiguous forms
+still rely on the model. Eval JSON records `modelsUsed`, including
+`policy:clarification`, and the report counts these policy decisions separately.
+Copyable MCP URLs now honor the proxy scheme and loopback addresses, including
+`127.0.0.1`, on both the home and profile pages. Actual HTTP regressions cover
+local HTTP and forwarded HTTPS URLs.
+
 - **Live Gemini:** `google:gemini-3.5-flash-lite`, using the Google free tier with
   5-second spacing between model requests. No automatic paid fallback or key rotation.
   The pacer is per server process; simultaneous serverless instances still share
@@ -98,6 +117,7 @@ Automated reviewers should use `POST /api/eval/token` below.
 | `npm run verify` | Typecheck, tests, build, production HTTP scenarios and secret scan |
 | `npm run typecheck` | TypeScript, no emit |
 | `npm run secrets:check` | Scan tracked files and reachable Git history for common secret patterns (values redacted) |
+| `npm run providers:check -- --write-report` | Check configured credentials through read-only official provider APIs; save only ordinal labels/status codes |
 | `npm run db:setup` | Migrate and seed `DATABASE_URL` (or local PGlite) |
 | `npm run db:generate` | Generate a SQL migration from `src/lib/db/schema.ts` |
 | `npm run eval` | M6 eval: sample intents end to end through Genie |
@@ -288,20 +308,26 @@ and transient-error handling, focused regressions are stored separately as
 or inflate the 25-intent result. Both focused cases passed (2/2, zero violations,
 zero errors, $0 free-tier token estimate).
 
+The 25-intent baseline predates the deterministic clarification policy added in
+1.2.1. [The current focused regression](evals/results/policy-regression-latest.md)
+passed **5/5**: one real Gemini ordering flow and four explicitly counted policy
+clarifications, with zero violations/errors. Its JSON identifies the actual models
+used. These focused results do not replace the original 25-intent baseline.
+
 **Harness self-test (not Genie).** `npm run eval -- --mock` runs the same 40 intents with a deliberately careless scripted agent that never asks questions and orders the first dish it finds ([`evals/results/mock-latest.md`](evals/results/mock-latest.md)). It passes 17/40 tasks, as expected for an agent that never clarifies or refuses, and causes **0 constraint violations**, because the server-side guardrails stop it.
 
 **An eval failure that changed the code.** The first self-test run had 5 violations: the careless agent ordered ₹343 for "under 300" and ₹187 for "a dessert under 150". Price limits lived only in the prompt. I added `max_total_inr` to `preview_order` and made Genie extract the stated limit from the chat and always pass it (`src/lib/agent/limits.ts`). The re-run had 0 violations. The search tests also exposed that Pune has no biryani restaurant and Hyderabad no Chinese one, so search now says so explicitly instead of quietly returning the closest matches.
 
 ## Tests
 
-Verified on 26 Dec 2026: **55 tests passed**, TypeScript and production build
+Verified on 26 Dec 2026: **59 tests passed**, TypeScript and production build
 passed, and **8/8 production HTTP scenarios passed**, including both MCP protocol
 eras, auth/token lifecycle, checkout and SSE. Browser checks covered direct checkout
 above ₹2,000, cancellation, order history and phone layout. See [TEST_REPORT.md](TEST_REPORT.md)
 and the [HTTP report](evals/results/http-latest.md) for the exact coverage and limits.
 [Application CI passed](https://github.com/Ganesh172919/twiggy-genie/actions/runs/51879733953).
 
-`npm test` runs 7 files; service suites use an in-memory Postgres per file:
+`npm test` runs 8 files; service suites use an in-memory Postgres per file:
 
 - `tests/mcp.test.ts`: a real MCP client over the `/mcp` route handler (both protocol eras): tool schemas, 401s, allergen/diet/Jain/closed/city traps, one-restaurant carts, injection stripping, the full confirmation flow (fake, changed, superseded, reused, expired ids), the ₹2,000 ack, price limits, tracking, cancelling and cross-user isolation.
 - `tests/genie.test.ts`: Genie driven by a scripted model, proving the consent gate holds even when the model tries to place an order early.
@@ -310,6 +336,7 @@ and the [HTTP report](evals/results/http-latest.md) for the exact coverage and l
 - `tests/domain.test.ts`: diet and allergen rules, ETA, the injection filter on the real dataset, consent detection, price-limit parsing.
 - `tests/http.test.ts`: cross-site authentication writes, malformed cookies, UTF-8 request limits and search range validation.
 - `tests/pacing.test.ts`: model request spacing and cancellation of queued calls.
+- `tests/clarification.test.ts`: first-turn policy boundaries and its actual Genie stream with network access disabled.
 
 ## REST API
 
@@ -373,6 +400,11 @@ group orders and weather suggestions are not implemented.
 | Bonus | Voice in and out, Hinglish, time-of-day suggestions |
 
 ## Limitations and next steps
+
+- **Orders and payment are simulated**, as specified by the competition brief.
+  Real restaurant fulfilment, payment capture and courier dispatch require provider
+  contracts/APIs and operational support. The current live app processes persistent
+  demo accounts, carts and orders; it does not purchase real food.
 
 - **MCP auth is bearer tokens, not OAuth.** Claude Desktop's built-in remote connectors expect OAuth, so it connects through `mcp-remote`. Next: an OAuth 2.1 authorization server with protected-resource metadata.
 - **Second confirmation over MCP is a protocol, not a person.** The server forces an extra round trip with an ack code, but it cannot see whether a third-party agent really asked the user. Genie enforces turn-by-turn consent in code. Next: MCP `input_required` elicitation for clients that support it.

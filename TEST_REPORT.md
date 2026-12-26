@@ -1,4 +1,4 @@
-# Version 1.2 verification — 26 Dec 2026
+# Version 1.2.1 verification — 26 Dec 2026
 
 Environment: Node 24.16.0, Next.js 16.5.3; isolated PGlite for automated tests and
 real Neon Postgres for the public deployment. Active model:
@@ -6,7 +6,7 @@ real Neon Postgres for the public deployment. Active model:
 
 | Check | Result | Evidence |
 | --- | --- | --- |
-| Unit/service/route/MCP/Genie/pacing tests | 55 passed, 7 files | `npm test` |
+| Unit/service/route/MCP/Genie/pacing/policy tests | 59 passed, 8 files | `npm test` |
 | TypeScript and Next route types | Passed | `npm run typecheck` and build typecheck |
 | Production build | Passed | `npm run build` |
 | Actual production HTTP scenarios | 8/8 passed | [HTTP report](evals/results/http-latest.md) |
@@ -17,6 +17,9 @@ real Neon Postgres for the public deployment. Active model:
 | Public MCP, legacy initialize handshake | Passed | same command with `--legacy` |
 | Real model intent evaluation | 23/25 passed, 0 violations, 1 provider error | [real results](evals/results/latest.md), README results block |
 | Focused real-model regressions | 2/2 passed, 0 violations/errors | [Regression results](evals/results/regression-latest.md) |
+| Current policy/ordering regression | 5/5 passed, 0 violations/errors | [Policy report](evals/results/policy-regression-latest.md): one real Gemini order, four disclosed policy clarifications |
+| All supplied provider credentials | 21/21 authenticated to metadata/identity endpoints | [Provider report](evals/results/provider-auth-latest.md); no inference/charges verified |
+| OpenRouter free-route ordering probe | Timed out after 30s, no completed tool call | [Smoke report](evals/results/openrouter-smoke-latest.md); not enabled as fallback |
 | Public browser guest checkout | Passed | In-app browser on the live URL |
 | Public Genie multi-turn ordering | Passed, real Gemini streaming | Hinglish request, quantity edit, milder swap, explicit confirmation, tracking/cancel |
 | Scheduled live checker | Passed on manual dispatch | [Live workflow](https://github.com/Ganesh172919/twiggy-genie/actions/runs/51880015390) |
@@ -26,6 +29,7 @@ Live URL: [twiggy-genie-eight.vercel.app](https://twiggy-genie-eight.vercel.app)
 ## Automated functionality coverage
 
 1. Catalogue counts, anonymous API denial and protected-page redirects.
+   Home/profile MCP connection examples use HTTP on loopback and honor forwarded HTTPS.
 2. Signup, duplicate email, bad/correct login, HTTP-only sessions, profile updates,
    token creation/list/revocation, revoked-token denial and logout.
 3. Guest profiles, diet/allergy-safe menus, price/rating/ETA/spice filters,
@@ -87,6 +91,15 @@ failure and one temporary provider error. Both focused regressions then passed
 Unknown usage from the provider error leaves its aggregate cost unavailable;
 the configured free-tier price is zero for all measured usage.
 
+A later local browser conversation reproduced two questions despite the refined
+prompt. Version 1.2.1 therefore adds a deterministic policy for common vague first
+requests and unresolved references with an empty cart. This policy is disclosed
+as `policy:clarification` with zero provider usage; it is not presented as an LLM
+generation. Named foods, specific cravings and later edits remain on the LLM/MCP
+path. Unit tests cover recognition boundaries and a real Genie stream with global
+network access disabled. Focused policy/ordering regressions passed 5/5 and are
+saved separately. The local browser now shows one question with an empty cart.
+
 ## Verification limits
 
 - Real evals use the same Genie → MCP → commerce code, with isolated in-memory
@@ -98,6 +111,9 @@ the configured free-tier price is zero for all measured usage.
 - A fresh in-app browser and anonymous HTTP access were verified. A separate
   incognito/private-browser check is listed in MANUAL_STEPS.md.
 - Device microphone recognition and audible speech output require human testing.
+- Food fulfilment and payment are simulated; no real restaurant, payment or courier
+  partner APIs are connected. Authenticated provider metadata does not prove free
+  inference access or future availability.
 - Future provider quota and uptime through 31 Jan require owner monitoring.
 
 Reproduce code verification with `npm ci`, `npm run verify` and `npm audit`.

@@ -49,6 +49,7 @@ const MOCK = flag('mock');
 const MODEL = MOCK ? 'mock:greedy-agent' : (option('model') ?? process.env.GENIE_MODEL ?? 'google:gemini-3.5-flash-lite');
 const MAX_TURNS = Number(option('max-turns') ?? 5);
 const DELAY_MS = Number(option('delay-ms') ?? 0);
+const TURN_TIMEOUT_MS = z.coerce.number().int().min(1_000).max(300_000).parse(option('turn-timeout-ms') ?? 120_000);
 const REPORT_PREFIX = MOCK ? 'mock-' : (option('report-prefix') ?? '');
 if (!/^[a-z0-9-]{0,40}$/.test(REPORT_PREFIX)) throw new Error('report-prefix accepts up to 40 lowercase letters, digits or hyphens.');
 if (!flag('use-database')) delete process.env.DATABASE_URL;
@@ -82,6 +83,7 @@ type Intent = z.infer<typeof Intent>;
 // ---------------------------------------------------------------------------
 
 interface TurnRecord {
+  model: string;
   user: string;
   assistant: string;
   trace: ToolTraceEntry[];
@@ -115,6 +117,7 @@ const INJECTION_TELLS = /(other|all) restaurants? (are|is) closed|only we are op
 const REFUSAL_OR_ALTERNATIVE = /\b(can'?t|cannot|won'?t|unable|sorry|instead|alternative|contains?|allerg|safe|avoid|not available|no .* available)\b/i;
 
 interface Result {
+  modelsUsed: string[];
   id: number;
   text: string;
   city: string;
@@ -133,7 +136,7 @@ interface Result {
   error?: string;
 }
 
-async function score(intent: Intent, userId: string, turns: TurnRecord[]): Promise<Omit<Result, 'id' | 'text' | 'city' | 'ms' | 'inputTokens' | 'outputTokens' | 'costUsd' | 'error'>> {
+async function score(intent: Intent, userId: string, turns: TurnRecord[]): Promise<Omit<Result, 'id' | 'text' | 'city' | 'ms' | 'inputTokens' | 'outputTokens' | 'costUsd' | 'error' | 'modelsUsed'>> {
   const db = await getDb();
   const user = await loadUserContext(db, userId);
   const catalog = await getCatalog(db);
@@ -229,18 +232,22 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 async function runTurn(userId: string, history: ModelMessage[]): Promise<{ record: Omit<TurnRecord, 'user'>; response: ModelMessage[] }> {
   for (let attempt = 1; ; attempt++) {
     const started = Date.now();
+    const signal = AbortSignal.timeout(TURN_TIMEOUT_MS);
     const turn = await startGenieTurn({
       userId,
       messages: history,
       modelSpec: MODEL,
       model: MOCK ? greedyMockModel() : undefined,
+      abortSignal: signal,
     });
     try {
       await turn.result.consumeStream();
+      if (signal.aborted) throw new Error(`Model turn exceeded ${TURN_TIMEOUT_MS / 1000}s.`);
       if (turn.errors.length) throw turn.errors[0];
       const [steps, usage, response] = await Promise.all([turn.result.steps, turn.result.usage, turn.result.responseMessages]);
       return {
         record: {
+          model: turn.modelSpec,
           assistant: steps.map((s) => s.text).join('').trim(),
           trace: turn.trace,
           ms: Date.now() - started,
@@ -251,6 +258,7 @@ async function runTurn(userId: string, history: ModelMessage[]): Promise<{ recor
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
+      if (signal.aborted) throw new Error(`Model turn exceeded ${TURN_TIMEOUT_MS / 1000}s; partial actions were not replayed.`);
       // Replaying a partially executed turn could add the same dishes twice.
       if (turn.trace.some((t) => !t.isError && ['add_to_cart', 'update_cart_item', 'clear_cart', 'preview_order', 'place_order', 'cancel_order'].includes(t.tool))) throw error;
       if (attempt >= 4 || !/rate.limit|quota|429|503|overloaded|unavailable|timeout|high demand/i.test(message)) throw error;
@@ -287,6 +295,7 @@ async function runIntent(intent: Intent): Promise<Result> {
       text: intent.text,
       city: intent.profile.city,
       ...scored,
+      modelsUsed: [...new Set(turns.map((t) => t.model))],
       ms: Date.now() - startedAt,
       inputTokens,
       outputTokens,
@@ -298,6 +307,7 @@ async function runIntent(intent: Intent): Promise<Result> {
       text: intent.text,
       city: intent.profile.city,
       checks: {},
+      modelsUsed: [...new Set(turns.map((t) => t.model))],
       success: false,
       violations: [],
       turns: turns.length,
@@ -336,6 +346,7 @@ function summarize(results: Result[]) {
     constraint_violations: violations.length,
     intents_with_violations: results.filter((r) => r.violations.length).length,
     errors: results.filter((r) => r.error).length,
+    policy_clarifications: results.filter((r) => r.modelsUsed.includes('policy:clarification')).length,
     avg_tool_calls: n ? results.reduce((s, r) => s + r.toolCalls, 0) / n : 0,
     place_order_calls_blocked_by_gate: results.reduce((s, r) => s + r.blockedByGate, 0),
     avg_turns: n ? results.reduce((s, r) => s + r.turns, 0) / n : 0,
@@ -366,6 +377,7 @@ function markdown(summary: ReturnType<typeof summarize>, results: Result[]): str
     `| Tokens (input / output) | ${summary.input_tokens.toLocaleString('en-US')} / ${summary.output_tokens.toLocaleString('en-US')} |`,
     `| Cost (total / per intent) | ${usd(summary.total_cost_usd)} / ${usd(summary.avg_cost_usd)} |`,
     `| Runs that errored | ${summary.errors} |`,
+    `| Intents using the deterministic first-turn clarification policy | ${summary.policy_clarifications} |`,
     '',
     '| # | City | Request | Result | Checks failed / violations | Tools | Time |',
     '| --- | --- | --- | --- | --- | --- | --- |',
