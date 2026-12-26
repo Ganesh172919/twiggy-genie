@@ -37,7 +37,8 @@ function report(result: Awaited<ReturnType<typeof seedCatalog>>) {
 }
 
 async function main() {
-  const url = process.env.DATABASE_URL;
+  // Migrations use a session connection: transaction poolers cannot retain advisory locks.
+  const url = process.env.DATABASE_URL_UNPOOLED || process.env.POSTGRES_URL_NON_POOLING || process.env.DATABASE_URL;
   if (url) {
     console.log('Setting up Postgres from DATABASE_URL...');
     await setupPostgres(url);

@@ -16,7 +16,8 @@ export const env = {
   evalTokenTtlDays: () => num('EVAL_TOKEN_TTL_DAYS', 30, 1, 90),
   apiTokenTtlDays: () => num('API_TOKEN_TTL_DAYS', 90, 1, 365),
   sessionTtlDays: () => num('SESSION_TTL_DAYS', 30, 1, 90),
-  genieModel: () => process.env.GENIE_MODEL || 'google:gemini-3.8-flash',
+  genieModel: () => process.env.GENIE_MODEL || 'google:gemini-3.5-flash-lite',
+  genieModelIntervalMs: () => num('GENIE_MIN_MODEL_INTERVAL_MS', 5000, 0, 60000),
   genieMaxSteps: () => num('GENIE_MAX_STEPS', 12, 2, 30),
   isProduction: () => process.env.NODE_ENV === 'production',
 };

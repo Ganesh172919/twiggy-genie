@@ -3,12 +3,13 @@ import { createGroq } from '@ai-sdk/groq';
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { LanguageModel } from 'ai';
 import { env } from '../env';
+import { pacedGoogleModel } from './pacing';
 
 export class ModelConfigError extends Error {}
 
 export interface ModelChoice {
   model: LanguageModel;
-  /** e.g. "google:gemini-3.8-flash" */
+  /** e.g. "google:gemini-3.5-flash-lite" */
   spec: string;
   provider: string;
   modelId: string;
@@ -17,7 +18,7 @@ export interface ModelChoice {
 /** GENIE_MODEL="<provider>:<model id>". Any tool-calling model works. */
 export function resolveModel(spec: string = env.genieModel()): ModelChoice {
   const separator = spec.indexOf(':');
-  if (separator < 1) throw new ModelConfigError(`GENIE_MODEL must look like "google:gemini-3.8-flash", got "${spec}"`);
+  if (separator < 1) throw new ModelConfigError(`GENIE_MODEL must look like "google:gemini-3.5-flash-lite", got "${spec}"`);
   const provider = spec.slice(0, separator);
   const modelId = spec.slice(separator + 1);
   const need = (value: string | undefined, name: string) => {
@@ -31,7 +32,7 @@ export function resolveModel(spec: string = env.genieModel()): ModelChoice {
         process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GEMINI_API_KEY,
         'GOOGLE_GENERATIVE_AI_API_KEY',
       );
-      return { model: createGoogle({ apiKey })(modelId), spec, provider, modelId };
+      return { model: pacedGoogleModel(createGoogle({ apiKey })(modelId)), spec, provider, modelId };
     }
     case 'groq':
       return { model: createGroq({ apiKey: need(process.env.GROQ_API_KEY, 'GROQ_API_KEY') })(modelId), spec, provider, modelId };

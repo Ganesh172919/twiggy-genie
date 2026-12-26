@@ -42,6 +42,7 @@ export interface GenieTurn {
   result: ReturnType<typeof streamText>;
   modelSpec: string;
   trace: ToolTraceEntry[];
+  errors: unknown[];
   close: () => Promise<void>;
 }
 
@@ -188,6 +189,7 @@ export async function startGenieTurn(options: GenieTurnOptions): Promise<GenieTu
   const issuedThisTurn = { confirmations: new Set<string>(), ackCodes: new Set<string>() };
   let placedThisTurn = false;
   const trace: ToolTraceEntry[] = [];
+  const errors: unknown[] = [];
 
   /** Returns a refusal (shown to the model as the tool result) or null to let the call through. */
   function consentGate(args: Record<string, unknown>): Record<string, unknown> | null {
@@ -304,6 +306,11 @@ export async function startGenieTurn(options: GenieTurnOptions): Promise<GenieTu
     stopWhen: isStepCount(env.genieMaxSteps()),
     // Provider-default temperature: Gemini 3.x models are tuned for it and can loop when it is lowered.
     maxRetries: 2,
+    onError: ({ error }) => {
+      errors.push(error);
+      // Provider error objects can contain request metadata; log only their type.
+      console.error('[genie] Provider error:', error instanceof Error ? error.name : 'unknown');
+    },
     abortSignal: options.abortSignal,
   });
 
@@ -312,6 +319,7 @@ export async function startGenieTurn(options: GenieTurnOptions): Promise<GenieTu
     result,
     modelSpec: choice.spec,
     trace,
+    errors,
     close: async () => {
       if (closed) return;
       closed = true;

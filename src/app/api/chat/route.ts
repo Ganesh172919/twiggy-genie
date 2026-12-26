@@ -14,7 +14,7 @@ import { clientIp, crossSiteWrite, errorResponse, json, rateLimit, readJson, res
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 const ChatBody = z.object({
   id: z.string().max(100).optional(),
@@ -35,8 +35,8 @@ function assistantNotice(text: string): Response {
 
 function friendlyError(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error);
-  console.error('[chat] stream error', message);
-  if (/rate|quota|429|exhausted/i.test(message)) return 'The AI provider is rate-limiting Genie right now. Please try again in a minute.';
+  console.error('[chat] stream error:', error instanceof Error ? error.name : 'unknown');
+  if (/rate.limit|quota|429|exhausted/i.test(message)) return 'The AI provider is rate-limiting Genie right now. Please try again in a minute.';
   return 'Genie hit a problem talking to the AI model. Please try again.';
 }
 

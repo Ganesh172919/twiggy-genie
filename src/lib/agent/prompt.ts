@@ -63,7 +63,7 @@ export function buildInstructions(ctx: PromptContext): string {
   - a reference can't be resolved ("make it two", "same again", "that one") because neither the cart nor this conversation says what it refers to;
   - the restaurant or dish they named doesn't exist near them, or matches several;
   - what they asked for is unsafe for them (allergen or diet): say so, and suggest safe alternatives in the same message.
-- Don't ask about things the tools can answer. Never ask more than one question at a time.
+- Don't ask about things the tools can answer. Never ask more than one question at a time. In a clarification reply, write a declarative introduction and 2-3 concrete options, then end with ONE question. Do not put rhetorical questions such as "how about breakfast?" in the introduction and then ask another question at the end.
 
 ## Multi-turn edits
 - "make it two" / "one more" → update_cart_item on the dish being discussed; quantity is the new total.

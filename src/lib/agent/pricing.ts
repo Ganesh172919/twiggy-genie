@@ -1,11 +1,12 @@
 /**
- * List prices in USD per 1M tokens, used only for the eval cost report. Sources (Dec 2026):
- * Google's Gemini API pricing page and costgoat.com/pricing/gemini-api. Gemini 3.8 Flash is
- * at an introductory price until 31 Dec 2026 ($1.50 / $7.50 from 1 Jan 2027).
- * Override with GENIE_PRICE_INPUT_PER_M / GENIE_PRICE_OUTPUT_PER_M for any other model.
+ * Paid list prices in USD per 1M tokens, used only for the eval cost estimate.
+ * Gemini 3.5 Flash Lite: https://aistudio.google.com/docs/models/gemini-3.5-flash-lite
+ * Set both GENIE_PRICE_* overrides to 0 for a confirmed free-tier run.
+ * These estimates are not a provider billing statement.
  */
 const PRICES: Record<string, { input: number; output: number }> = {
-  'google:gemini-3.8-flash': { input: 0.75, output: 3.75 },
+  // Paid-list-price equivalent; Gemini also offers a quota-limited free tier.
+  'google:gemini-3.5-flash-lite': { input: 0.30, output: 2.50 },
   'google:gemini-2.5-flash-lite': { input: 0.1, output: 0.4 },
 };
 

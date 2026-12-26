@@ -43,7 +43,7 @@ flowchart LR
 | `src/lib/db/` | Drizzle schema, driver selection (`pg` or PGlite), idempotent seed from `data/` |
 | `src/lib/commerce/` | Business logic: `catalog` (cache, search, menus), `cart`, `checkout` (preview + place), `orders` (simulator, tracking, cancel), `guardrails`, `profile`, `users`, `views` (zod wire schemas) |
 | `src/lib/mcp/` | MCP server factory with 11 tools, HTTP handler with bearer auth, in-process client for Genie |
-| `src/lib/agent/` | Genie: model selection, instructions, consent detection, price-limit extraction, turn runner |
+| `src/lib/agent/` | Genie: model selection, per-process request pacing, instructions, consent detection, price-limit extraction, turn runner |
 | `src/lib/auth/`, `src/lib/http.ts` | Passwords, sessions, API tokens, principal resolution, CSRF check, error mapping, rate limiting |
 | `src/app/` | Pages (`/`, `/chat`, `/orders`, `/profile`, `/login`, `/signup`) and route handlers (`/mcp`, `/api/*`) |
 | `src/components/` | Chat UI, cart panel, preview and tracking cards, profile and MCP-connect forms |
@@ -57,6 +57,15 @@ CLI scripts load `.env.local` and then `.env`, preserving existing process
 environment variables. Evals default to an in-memory database even when a live
 `DATABASE_URL` is configured; `--use-database` is an explicit opt-in. CI verifies
 types, integration tests, build and common secret patterns in source and Git history.
+
+Production runs on Vercel (Node 24, Singapore) with a free Neon database.
+`DATABASE_URL` is pooled; `scripts/db-setup.ts` prefers `DATABASE_URL_UNPOOLED`
+for session-scoped migration advisory locks. The active LLM is Google
+`gemini-3.5-flash-lite`. Its middleware spaces model requests by 5 seconds in each
+process and aborts queued calls when the request is cancelled. This reduces free-tier
+bursts, but does not coordinate quotas across Vercel instances. Chat functions allow
+120 seconds for multi-step turns. Provider errors are logged by type without request
+metadata, surfaced to the user and counted as errors by the real eval runner.
 
 ## Data model
 

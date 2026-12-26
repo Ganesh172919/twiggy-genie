@@ -1,0 +1,11 @@
+.env*
+!.env.example
+.data/
+.git/
+.vercel/
+.next/
+node_modules/
+*.log
+*.tsbuildinfo
+evals/results/run-*.json
+evals/results/mock-run-*.json

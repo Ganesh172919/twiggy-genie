@@ -5,6 +5,7 @@
  *   npm run eval                          # all 40 intents, GENIE_MODEL
  *   npm run eval -- --limit 25            # first 25
  *   npm run eval -- --ids 1,5,6           # specific intents
+ *   npm run eval -- --ids 4 --report-prefix regression-  # preserve the main report
  *   npm run eval -- --update-readme       # also rewrite the results block in README.md
  *
  * Uses a throwaway in-memory database; --use-database opts into DATABASE_URL.
@@ -45,9 +46,11 @@ const LIMIT = option('limit') ? Number(option('limit')) : undefined;
 const IDS = option('ids')?.split(',').map(Number);
 /** --mock: harness self-test with a scripted, careless agent instead of an LLM. */
 const MOCK = flag('mock');
-const MODEL = MOCK ? 'mock:greedy-agent' : (option('model') ?? process.env.GENIE_MODEL ?? 'google:gemini-3.8-flash');
+const MODEL = MOCK ? 'mock:greedy-agent' : (option('model') ?? process.env.GENIE_MODEL ?? 'google:gemini-3.5-flash-lite');
 const MAX_TURNS = Number(option('max-turns') ?? 5);
 const DELAY_MS = Number(option('delay-ms') ?? 0);
+const REPORT_PREFIX = MOCK ? 'mock-' : (option('report-prefix') ?? '');
+if (!/^[a-z0-9-]{0,40}$/.test(REPORT_PREFIX)) throw new Error('report-prefix accepts up to 40 lowercase letters, digits or hyphens.');
 if (!flag('use-database')) delete process.env.DATABASE_URL;
 if (!process.env.DATABASE_URL) process.env.PGLITE_DIR = 'memory://';
 
@@ -234,6 +237,7 @@ async function runTurn(userId: string, history: ModelMessage[]): Promise<{ recor
     });
     try {
       await turn.result.consumeStream();
+      if (turn.errors.length) throw turn.errors[0];
       const [steps, usage, response] = await Promise.all([turn.result.steps, turn.result.usage, turn.result.responseMessages]);
       return {
         record: {
@@ -247,7 +251,9 @@ async function runTurn(userId: string, history: ModelMessage[]): Promise<{ recor
       };
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if (attempt >= 4 || !/rate|quota|429|503|overloaded|unavailable|timeout/i.test(message)) throw error;
+      // Replaying a partially executed turn could add the same dishes twice.
+      if (turn.trace.some((t) => !t.isError && ['add_to_cart', 'update_cart_item', 'clear_cart', 'preview_order', 'place_order', 'cancel_order'].includes(t.tool))) throw error;
+      if (attempt >= 4 || !/rate.limit|quota|429|503|overloaded|unavailable|timeout|high demand/i.test(message)) throw error;
       const wait = 15_000 * attempt;
       console.log(`    provider busy (${message.slice(0, 80)}), retrying in ${wait / 1000}s`);
       await sleep(wait);
@@ -345,7 +351,7 @@ function summarize(results: Result[]) {
 
 function markdown(summary: ReturnType<typeof summarize>, results: Result[]): string {
   const pct = (x: number) => `${(x * 100).toFixed(0)}%`;
-  const usd = (x: number | null) => (x === null ? 'n/a (no price for this model)' : `$${x.toFixed(4)}`);
+  const usd = (x: number | null) => (x === null ? 'n/a (usage or model price unavailable)' : `$${x.toFixed(4)}`);
   const lines = [
     `Model \`${summary.model}\` · ${summary.intents} intents · run ${summary.run_at.slice(0, 16).replace('T', ' ')} UTC`,
     '',
@@ -384,6 +390,9 @@ async function main() {
   for (const intent of selected) {
     const result = await runIntent(intent);
     results.push(result);
+    // Ignored checkpoint for diagnosing an in-progress run without parallel API requests.
+    await mkdir(path.join(process.cwd(), '.data'), { recursive: true });
+    await writeFile(path.join(process.cwd(), '.data', 'eval-progress.json'), JSON.stringify({ model: MODEL, results }, null, 2));
     const status = result.error ? 'ERROR' : result.success ? 'pass' : 'FAIL';
     console.log(
       `#${String(intent.id).padStart(2)} ${status.padEnd(5)} ${intent.text.slice(0, 60).padEnd(60)} tools=${result.toolCalls} ${(result.ms / 1000).toFixed(1)}s` +
@@ -397,7 +406,7 @@ async function main() {
   await mkdir(outDir, { recursive: true });
   const stamp = summary.run_at.replace(/[:.]/g, '-');
   const report = { summary, results };
-  const prefix = MOCK ? 'mock-' : '';
+  const prefix = REPORT_PREFIX;
   await writeFile(path.join(outDir, `${prefix}run-${stamp}.json`), JSON.stringify(report, null, 2));
   await writeFile(path.join(outDir, `${prefix}latest.json`), JSON.stringify(report, null, 2));
   const md = markdown(summary, results);

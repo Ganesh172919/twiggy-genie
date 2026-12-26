@@ -24,7 +24,7 @@ const server = spawn(
       DATABASE_URL: '',
       PGLITE_DIR: 'memory://',
       ORDER_SIM_SPEED: '600',
-      GENIE_MODEL: 'google:gemini-3.8-flash',
+      GENIE_MODEL: 'google:gemini-3.5-flash-lite',
       GOOGLE_GENERATIVE_AI_API_KEY: '',
       GEMINI_API_KEY: '',
       GROQ_API_KEY: '',
