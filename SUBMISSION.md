@@ -3,11 +3,13 @@
 Do not submit the contest form until the live checks and real-agent evals below
 are complete: the brief says links lock on submission.
 
+Your exact account setup and final submission checklist is in [MANUAL_STEPS.md](MANUAL_STEPS.md).
+
 ## What you built (3 lines, under 600 characters)
 
-Twiggy Genie is a food-ordering assistant for 120 restaurants and 3,000 dishes across six Indian cities.
-Its authenticated MCP tools enforce diet, allergies, budgets and expiring cart confirmations in code.
-The streaming web chat shows tool calls, a live cart and order tracking, with voice and Hinglish support.
+Twiggy Genie helps users order safely from 120 restaurants and 3,000 dishes across six Indian cities.
+Built with Next.js, Postgres and authenticated MCP tools, it offers streaming chat, live carts and order tracking.
+Next I would add OAuth for native MCP clients and shared group orders.
 
 ## Verification status (24 Dec 2026, version 1.1)
 
@@ -28,7 +30,7 @@ The streaming web chat shows tool calls, a live cart and order tracking, with vo
 4. Run both `npm run mcp:smoke -- --base-url <live-url>` and the same command with `--legacy`.
 5. In an incognito window, sign up or start a guest session, place a safe order after its preview, edit quantities, confirm an order above ₹2,000 twice, track it and cancel an eligible order.
 6. Keep the deployment, database and LLM provider funded and active through **31 Jan 2027**. Check provider quotas during that period.
-7. Make genuine commits as you work across the required days. Work is recorded on 21 and 24 Dec; five days of history cannot be created truthfully in one session.
+7. Preserve genuine commit history. The earlier checklist mentioned five commit days, while the latest pasted form does not list that condition; verify the official rule if applicable. Do not backdate commits.
 8. Read the implementation and AI usage log before making the authorship/understanding declaration yourself.
 
 ## Interview reading path

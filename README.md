@@ -14,6 +14,7 @@ This repo contains three pieces that share one codebase and one database:
 - Design notes: [ARCHITECTURE.md](ARCHITECTURE.md)
 - AI assistance log: [AI_USAGE.md](AI_USAGE.md)
 - Submission details and outstanding checks: [SUBMISSION.md](SUBMISSION.md)
+- Your manual account/setup and submission checklist: [MANUAL_STEPS.md](MANUAL_STEPS.md)
 - Functionality verification: [TEST_REPORT.md](TEST_REPORT.md)
 
 ## Version 1.1 upgrade
