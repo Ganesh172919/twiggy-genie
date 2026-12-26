@@ -1,0 +1,44 @@
+name: Check public deployment
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 2 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-deployment-check
+  cancel-in-progress: false
+
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TWIGGY_LIVE_URL: https://twiggy-genie-eight.vercel.app
+    steps:
+      - name: Check review period
+        id: period
+        run: |
+          node -e "const fs = require('node:fs'); const active = process.env.GITHUB_EVENT_NAME === 'workflow_dispatch' || new Date().toISOString().slice(0, 10) <= '2027-01-31'; fs.appendFileSync(process.env.GITHUB_OUTPUT, 'active=' + active + '\n');"
+      - uses: actions/checkout@v6
+        if: steps.period.outputs.active == 'true'
+      - uses: actions/setup-node@v6
+        if: steps.period.outputs.active == 'true'
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+        if: steps.period.outputs.active == 'true'
+      - name: Check anonymous health and catalogue
+        if: steps.period.outputs.active == 'true'
+        run: |
+          node --input-type=module -e "const response = await fetch(process.env.TWIGGY_LIVE_URL + '/api/health', {signal: AbortSignal.timeout(30000)}); if (!response.ok) throw new Error('Health HTTP ' + response.status); const data = await response.json(); if (!data.ok || data.restaurants !== 120 || data.dishes !== 3000 || !data.llm_configured) throw new Error('Unexpected health status'); console.log('Public health passed: 120 restaurants, 3000 dishes, LLM configured');"
+      - name: Check current MCP protocol
+        if: steps.period.outputs.active == 'true'
+        run: npm run mcp:smoke -- --base-url "$TWIGGY_LIVE_URL"
+      - name: Check legacy MCP protocol
+        if: steps.period.outputs.active == 'true'
+        run: npm run mcp:smoke -- --base-url "$TWIGGY_LIVE_URL" --legacy
