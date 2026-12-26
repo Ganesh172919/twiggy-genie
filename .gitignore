@@ -9,8 +9,7 @@ next-env.d.ts
 
 # local database (PGlite) and per-run eval output (latest.* reports are committed)
 .data/
-evals/results/run-*.json
-evals/results/mock-run-*.json
+evals/results/*run-*.json
 
 # env files (never commit secrets)
 .env*
@@ -21,5 +20,3 @@ evals/results/mock-run-*.json
 *.log
 .vercel
 coverage/
-
-.vercel
